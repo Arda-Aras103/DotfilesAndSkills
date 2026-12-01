@@ -31,6 +31,7 @@ def evaluate_stop_payload(payload: dict[str, Any], state_dir: str | Path = "/tmp
 
     # Clear pending state after nagging once; continuationActive also guards against loops.
     state["errors"] = {}
+    state["surfaced_errors"] = {}
     state["pending_cargo"] = []
     save_state(state_path, state)
     return {

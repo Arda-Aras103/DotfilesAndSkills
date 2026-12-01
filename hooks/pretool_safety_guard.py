@@ -57,7 +57,7 @@ _DANGEROUS_RM_ROOTS = {
     "/sys",
     "/proc",
     "/dev",
-    "/workspace",
+    "/workspace", "/home/ardaaras/antigravity/workspace", "/home/ardaaras/agy-docker/workspace",
 }
 
 _PROTECTED_GLOB_PARENTS = {
@@ -67,7 +67,7 @@ _PROTECTED_GLOB_PARENTS = {
     "/usr",
     "/var",
     "/boot",
-    "/workspace",
+    "/workspace", "/home/ardaaras/antigravity/workspace", "/home/ardaaras/agy-docker/workspace",
 }
 
 _FORK_BOMB_RE = re.compile(r":\(\)\s*\{[^}]*:\s*\|\s*:[^}]*\}")
@@ -78,13 +78,14 @@ _PIPE_TO_SHELL_RE = re.compile(
     r"\b(?:curl|wget)\b[^|;\n]*\|\s*(?:sudo\s+|env\s+)?(?:ba|z|da|k)?sh\b"
     r"|\b(?:curl|wget)\b[^|;\n]*\|\s*(?:sudo\s+|env\s+)?(?:python3?|perl|ruby)\b"
 )
+_HOME_OR_PREFIX_RE = r"(?:~|/home/[^/\s]+|/root|\$HOME|\$\{HOME\})"
 _SECRET_FILE_CMD_RE = re.compile(
-    r"(?:~|/home/[^/\s]+|/root)?/\.ssh/id_[a-zA-Z0-9_.-]+(?<!\.pub)(?=$|[\s\"';|&])"
-    r"|/etc/(?:shadow|gshadow)(?=$|[\s\"';|&])"
-    r"|(?:~|/home/[^/\s]+|/root)/\.gnupg/private-keys"
-    r"|(?:~|/home/[^/\s]+|/root)/\.aws/credentials(?=$|[\s\"';|&])"
-    r"|(?:~|/home/[^/\s]+|/root)/\.(?:netrc|git-credentials)(?=$|[\s\"';|&])"
-    r"|(?:~|/home/[^/\s]+|/root)/\.gemini/antigravity-cli/antigravity-oauth-token(?=$|[\s\"';|&])"
+    rf"(?:{_HOME_OR_PREFIX_RE})?/\.ssh/id_[a-zA-Z0-9_.-]+(?<!\.pub)(?=$|[\s\"';|&)>\n])"
+    r"|/etc/(?:shadow|gshadow)(?=$|[\s\"';|&)>\n])"
+    rf"|{_HOME_OR_PREFIX_RE}/\.gnupg/private-keys"
+    rf"|{_HOME_OR_PREFIX_RE}/\.aws/credentials(?=$|[\s\"';|&)>\n])"
+    rf"|{_HOME_OR_PREFIX_RE}/\.(?:netrc|git-credentials)(?=$|[\s\"';|&)>\n])"
+    rf"|{_HOME_OR_PREFIX_RE}/\.gemini/antigravity-cli/antigravity-oauth-token(?=$|[\s\"';|&)>\n])"
 )
 _NET_TOOL_RE = re.compile(r"\b(?:curl|wget|nc|ncat|socat|scp|rsync|ssh)\b")
 _SECRET_ENV_RE = re.compile(
@@ -150,6 +151,8 @@ def _unwrap_command(tokens: list[str]) -> tuple[bool, list[str]]:
                 idx += 1
                 if base == "sudo" and flag in {"-u", "-g", "-C"} and idx < len(tokens):
                     idx += 1
+                elif base == "env" and flag in {"-u", "-C", "-S", "--unset", "--chdir"} and idx < len(tokens):
+                    idx += 1
             continue
         break
     return saw_sudo, tokens[idx:]
@@ -160,7 +163,7 @@ def _is_dangerous_rm_target(raw_target: str) -> bool:
     if not raw_target:
         return False
     stripped = raw_target.strip().strip("\"'")
-    if stripped in _DANGEROUS_RM_ROOTS:
+    if stripped in _DANGEROUS_RM_ROOTS or stripped in {"*", "./*"}:
         return True
     if stripped.endswith("/*") and posixpath.normpath(stripped[:-2] or "/") in _PROTECTED_GLOB_PARENTS:
         return True
@@ -169,7 +172,7 @@ def _is_dangerous_rm_target(raw_target: str) -> bool:
         if stripped.startswith(prefix):
             rel = stripped[len(prefix) :]
             norm_rel = posixpath.normpath(rel) if rel else "."
-            if norm_rel in {".", "..", ".ssh", ".gnupg", ".aws"} or norm_rel.startswith(("../", "*")):
+            if norm_rel in {".", "..", "*", ".ssh", ".gnupg", ".aws"} or norm_rel.startswith(("../", "*")):
                 return True
             return False
 
@@ -179,6 +182,8 @@ def _is_dangerous_rm_target(raw_target: str) -> bool:
             return True
         parts = [p for p in norm.split("/") if p]
         if len(parts) == 2 and parts[0] == "home":
+            return True
+        if len(parts) == 3 and parts[0] == "home" and parts[2] == "*":
             return True
     return False
 
@@ -219,8 +224,16 @@ def _is_destructive_git(cmd_tokens: list[str]) -> bool:
     """Detect force-push, hard-reset, clean -fd/-fdx, or branch -D within tokenized git args."""
     if len(cmd_tokens) < 2:
         return False
-    sub = cmd_tokens[1]
-    rest = cmd_tokens[2:]
+    idx = 1
+    while idx < len(cmd_tokens) and cmd_tokens[idx].startswith("-"):
+        flag = cmd_tokens[idx]
+        idx += 1
+        if flag in {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--super-prefix", "--config-env"} and idx < len(cmd_tokens):
+            idx += 1
+    if idx >= len(cmd_tokens):
+        return False
+    sub = cmd_tokens[idx]
+    rest = cmd_tokens[idx + 1 :]
     if sub == "push":
         for tok in rest:
             if tok in {"--force", "-f"} or (tok.startswith("+") and len(tok) > 1):
@@ -239,20 +252,30 @@ def _is_destructive_git(cmd_tokens: list[str]) -> bool:
 
 def _extract_shell_c_payload(cmd_tokens: list[str]) -> str | None:
     """Return the inner script string if invoking `sh/bash -c <script>`."""
-    for i, tok in enumerate(cmd_tokens[1:], start=1):
+    idx = 1
+    while idx < len(cmd_tokens):
+        tok = cmd_tokens[idx]
+        if tok == "--":
+            return None
+        if tok in {"-o", "+o"}:
+            idx += 2
+            continue
         if tok.startswith("-") and not tok.startswith("--") and "c" in tok[1:]:
-            if i + 1 < len(cmd_tokens):
-                return cmd_tokens[i + 1]
+            if idx + 1 < len(cmd_tokens):
+                return cmd_tokens[idx + 1]
             return None
-        if not tok.startswith("-"):
+        if not tok.startswith(("-", "+")):
             return None
+        idx += 1
     return None
 
 
 def _check_command(command: str, depth: int = 0) -> tuple[str, str]:
     """Evaluate a shell CommandLine and return (decision, reason)."""
-    if not command.strip() or depth > 3:
+    if not command.strip():
         return ("allow", "")
+    if depth > 3:
+        return ("force_ask", "Confirm deeply nested shell command.")
 
     if _FORK_BOMB_RE.search(command):
         return ("deny", "Blocked fork-bomb pattern.")
@@ -325,14 +348,17 @@ def _check_file_tool(tool_name: str, path_str: str) -> tuple[str, str]:
         return ("allow", "")
 
     norm = posixpath.normpath(path_str.strip().replace("\\", "/"))
-    if _SECRET_FILE_CMD_RE.search(norm) or ("/.ssh/id_" in norm and not norm.endswith(".pub")):
+    norm_with_slash = norm if norm.startswith("/") else "/" + norm
+    if _SECRET_FILE_CMD_RE.search(norm_with_slash) or (
+        "/.ssh/id_" in norm_with_slash and not norm_with_slash.endswith(".pub")
+    ):
         return ("deny", f"Blocked file access to protected credential path: {path_str}")
     if _is_sensitive_env_file(norm):
         return ("force_ask", f"Confirm access to sensitive environment file: {path_str}")
     if tool_name in WRITE_FILE_TOOLS:
-        if norm.endswith("/.gemini/config/mcp_config.json"):
+        if norm_with_slash.endswith("/.gemini/config/mcp_config.json"):
             return ("force_ask", "Confirm modifying global mcp_config.json.")
-        if norm.endswith(_HOOK_SELF_SUFFIXES):
+        if norm_with_slash.endswith(_HOOK_SELF_SUFFIXES):
             return ("force_ask", f"Confirm modifying safety/validation hook file: {path_str}")
     return ("allow", "")
 

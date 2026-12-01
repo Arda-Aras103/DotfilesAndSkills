@@ -125,9 +125,9 @@ if (p) {
   });
 }
 "
-dbus-send --session --type=method_call --dest=org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "string:$JS_SCRIPT"
+dbus-send --session --type=method_call --dest=org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "string:$JS_SCRIPT" || true
 
-systemctl --user restart plasma-plasmashell.service
+systemctl --user restart plasma-plasmashell.service || true
 for _ in $(seq 1 20); do
   if dbus-send --session --print-reply --dest=org.kde.plasmashell /PlasmaShell org.freedesktop.DBus.Peer.Ping >/dev/null 2>&1; then
     break
@@ -137,5 +137,5 @@ done
 sleep 2
 
 echo "[4/4] Applying Tokyo Night preset over D-Bus..."
-dbus-send --session --type=signal /preset luisbocanegra.panel.colorizer.all.preset string:"$PRESET_DIR"
+dbus-send --session --type=signal /preset luisbocanegra.panel.colorizer.all.preset string:"$PRESET_DIR" || true
 echo "Done. (If changes do not appear, open Panel Colorizer -> Configure -> Presets, select 'TokyoNight', and click Load.)"

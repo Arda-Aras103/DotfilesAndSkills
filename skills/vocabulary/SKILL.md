@@ -1,46 +1,34 @@
 ---
 name: vocabulary
-description: Formats English vocabulary words, word lists, or CSVs into a standardized compact Markdown dictionary entry and appends them to a vocabulary file (e.g., kelimeler.md or vocabulary.md). Activate when the user provides English words to add to their vocabulary dictionary or asks to format or process words in this dictionary format.
+description: Formats English vocabulary words, word lists, or CSVs into a standardized compact Markdown dictionary entry and appends them to notes/40-english/vocabulary.md with offline HTML rebuild and batched GitHub Pages sync. Triggers include kelime ekle, vocabulary, kelimeler.md, ingilizce kelime, sozluge ekle.
 user-invocable: true
 metadata:
   type: workflow
-  version: "1.3"
+  version: "1.6"
 ---
 
 # Vocabulary Dictionary Builder
 
-Formats English words, comma-separated lists, or CSVs (`Word,Translation`) into compact Markdown dictionary entries and appends them to the workspace vocabulary file (`/workspace/notes/40-english/vocabulary.md`, `kelimeler.md`, or user-specified file).
+Formats English words, lists, or CSVs (`Word,Translation`) into compact dictionary entries in `notes/40-english/vocabulary.md`, rebuilds `apps/vocab.html`, and batches GitHub Pages pushes every **50–100 new words**.
+
+## When
+
+User provides English words, lists, or CSVs to format and append to their vocabulary dictionary.
 
 ## Workflow
 
-1. Parse input words/lists (fix typos cleanly; incorporate any user-supplied Turkish meanings).
-2. Enrich each word with IPA pronunciation (`/UK/` and `/US/` if distinct), part(s) of speech, Turkish meanings with short inline examples, a common phrase/collocation, and a natural English context sentence with Turkish translation.
-3. Locate `/workspace/notes/40-english/vocabulary.md` (prefer this path; fall back to existing `kelimeler.md` or `vocabulary.md` in workspace, creating `notes/40-english/vocabulary.md` if missing), append new entries matching the exact whitespace/spacing of the template below, and report added words + total count (`grep -c "^## "` or `python3 .agents/skills/vocabulary/scripts/validate_dict.py`).
+1. Read `references/template.md` and check existing headwords in `notes/40-english/vocabulary.md`; skip duplicates (report skipped words) and fix input typos cleanly.
+2. Enrich each new word with IPA (`/UK/` and `/US/` if distinct), part(s) of speech, Turkish meanings with short inline examples, a common phrase/collocation, and a natural context sentence + Turkish translation.
+3. Append entries matching `references/template.md`, then run:
+   - `python3 scripts/build_vocab.py --normalize` (dedupes, sorts A–Z, rebuilds `apps/vocab.html`)
+   - `python3 .agents/skills/vocabulary/scripts/validate_dict.py notes/40-english/vocabulary.md`
+4. **Batched GitHub Pages Sync (50+ word threshold):** Compare `grep -c "^## "` between `notes/40-english/vocabulary.md` and `projects/english-vocab/vocabulary.md`. Report added, skipped, total unique words, and pending delta (e.g. `GitHub farkı: +18 / 50`). Only push when delta `>= 50` (or explicitly asked): copy to `projects/english-vocab/vocabulary.md`, commit, and provide `git -C projects/english-vocab push`.
 
-## Output Template
+## Output
 
-Preserve exact tight spacing (no blank line after `## kelime` or between `- **...**` list items or after `### Örnek`; single blank line before `###` subheadings and around `---`):
-
-```markdown
-## kelime
-- **Okunuş:** /IPA/
-- **Tür:** isim / fiil / sıfat / zarf / edat
-
-### Anlamlar
-- **Tür:** Türkçe anlam (*kısa örnek* — Türkçesi)
-- **Tür:** İkincil Türkçe anlam (*kısa örnek* — Türkçesi)
-
-### Kalıplar
-- **phrase / collocation:** Türkçe karşılık
-
-### Örnek
-> Natural contextual English sentence.
-> (Doğal ve akıcı Türkçe cümle çevirisi.)
-
----
-```
+Concise summary: added count, skipped duplicates, total unique count, validation status, and pending GitHub sync delta.
 
 ## Constraints
 
-- Follow the exact template headings (`Okunuş`, `### Anlamlar`, `### Kalıplar`, `### Örnek`) so `validate_dict.py` parses cleanly.
-- Do not duplicate words already present in the target dictionary file without noting/merging them.
+- Keep exact template headings (`Okunuş`, `### Anlamlar`, `### Kalıplar`, `### Örnek`) so `validate_dict.py` passes.
+- Never duplicate existing headwords without noting/merging; do not push on small additions below threshold unless requested.

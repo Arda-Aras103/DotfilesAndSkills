@@ -127,7 +127,9 @@ def parse_markdown(text: str) -> list[dict]:
         block = [l for l in lines[start_line + 1 : end_line] if l]
         while block and (re.match(r"^[-─━*]+$", block[-1]) or block[-1].startswith("# ")):
             block.pop()
-        entries.append(parse_block(word, block))
+        parsed = parse_block(word, block)
+        if parsed["okunus"] or parsed["tur"] or parsed["anlamlar"] or parsed["kaliplar"] or parsed["ornekler"]:
+            entries.append(parsed)
     return entries
 
 
@@ -233,14 +235,13 @@ def build_html(entries: list[dict]) -> str:
     for e in entries:
         payload.append([
             e["word"],
-            e["okunus"],
-            e["tur"],
+            "" if e["okunus"] == "—" else e["okunus"],
+            "" if e["tur"] == "—" else e["tur"],
             [strip_md_inline(a) for a in e["anlamlar"]],
             [strip_md_inline(k) for k in e["kaliplar"]],
             e["ornekler"],
         ])
     data_json = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
-    # Escape </script> just in case
     data_json = data_json.replace("</", "<\\/")
 
     return f"""<!DOCTYPE html>
@@ -251,397 +252,335 @@ def build_html(entries: list[dict]) -> str:
 <title>Sözlük · {len(entries)} Kelime</title>
 <style>
   :root {{
-    --bg: #13141c;
-    --surface: #1b1d28;
-    --surface-hover: #212433;
-    --border: #272b3f;
-    --fg: #d8def6;
-    --fg-muted: #7b83a6;
-    --fg-bright: #f2f5ff;
-    --accent: #7aa2f7;
-    --accent-soft: rgba(122, 162, 247, 0.13);
-    --mark-bg: rgba(224, 175, 104, 0.24);
-    --mark-fg: #f0c674;
-    --chip-bg: #161822;
-    --shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+    --bg: #171615;
+    --sidebar: #1c1b19;
+    --surface: #23221f;
+    --border: #2b2926;
+    --fg: #e7e4dc;
+    --fg-soft: #b5b0a4;
+    --fg-muted: #7e7a70;
+    --accent: #d4a36a;
+    --accent-bg: rgba(212, 163, 106, 0.12);
+    --serif: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   }}
   [data-theme="light"] {{
-    --bg: #f8f9fc;
+    --bg: #faf8f4;
+    --sidebar: #f3f0ea;
     --surface: #ffffff;
-    --surface-hover: #f2f4fa;
-    --border: #e3e7f0;
-    --fg: #2b3040;
-    --fg-muted: #6c748d;
-    --fg-bright: #111420;
-    --accent: #3b6ef5;
-    --accent-soft: rgba(59, 110, 245, 0.10);
-    --mark-bg: rgba(250, 204, 21, 0.35);
-    --mark-fg: #111420;
-    --chip-bg: #f3f5fa;
-    --shadow: 0 4px 16px rgba(17, 20, 32, 0.06);
+    --border: #e5e0d5;
+    --fg: #1f1e1b;
+    --fg-soft: #4c4942;
+    --fg-muted: #847f75;
+    --accent: #9a6324;
+    --accent-bg: rgba(154, 99, 36, 0.10);
   }}
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+  html, body {{ height: 100%; }}
   body {{
-    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--sans);
     background: var(--bg);
     color: var(--fg);
-    line-height: 1.6;
+    line-height: 1.65;
     -webkit-font-smoothing: antialiased;
-    transition: background .15s, color .15s;
+    overflow: hidden;
   }}
-  header {{
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    background: color-mix(in srgb, var(--bg) 88%, transparent);
-    backdrop-filter: blur(14px);
-    border-bottom: 1px solid var(--border);
+  .app {{
+    display: grid;
+    grid-template-columns: 310px 1fr;
+    height: 100vh;
   }}
-  .wrap {{
-    max-width: 740px;
-    margin: 0 auto;
-    padding: 0 20px;
-  }}
-  .header-inner {{
-    padding: 16px 0 11px;
-  }}
-  .search-row {{
+  .sidebar {{
+    background: var(--sidebar);
+    border-right: 1px solid var(--border);
     display: flex;
-    align-items: center;
-    gap: 8px;
+    flex-direction: column;
+    height: 100vh;
+    min-width: 0;
   }}
-  .search-box {{
+  .sidebar-top {{
+    padding: 16px 14px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }}
+  .search-wrap {{
     position: relative;
     flex: 1;
-    display: flex;
-    align-items: center;
-  }}
-  .search-icon {{
-    position: absolute;
-    left: 14px;
-    color: var(--fg-muted);
-    pointer-events: none;
-    font-size: 0.92rem;
   }}
   #search {{
     width: 100%;
-    background: var(--surface);
+    background: var(--bg);
     border: 1px solid var(--border);
-    color: var(--fg-bright);
-    padding: 11px 92px 11px 38px;
-    border-radius: 11px;
-    font-size: 0.96rem;
+    color: var(--fg);
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 0.9rem;
     outline: none;
-    transition: border-color .15s, box-shadow .15s;
+    transition: border-color .15s;
   }}
-  #search:focus {{
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-soft);
-  }}
+  #search:focus {{ border-color: var(--accent); }}
   #search::placeholder {{ color: var(--fg-muted); }}
-  .count {{
-    position: absolute;
-    right: 14px;
-    font-size: 0.76rem;
-    color: var(--fg-muted);
-    pointer-events: none;
-    font-variant-numeric: tabular-nums;
-  }}
-  .icon-btn {{
-    background: var(--surface);
+  .theme-btn {{
+    background: transparent;
     border: 1px solid var(--border);
     color: var(--fg-muted);
-    width: 42px;
-    height: 42px;
-    border-radius: 11px;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
     cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1rem;
-    transition: border-color .15s, color .15s;
+    font-size: 0.95rem;
     flex-shrink: 0;
   }}
-  .icon-btn:hover {{ border-color: var(--accent); color: var(--fg-bright); }}
-  .alpha {{
-    display: flex;
-    gap: 2px;
-    flex-wrap: wrap;
-    margin-top: 10px;
-  }}
-  .alpha button {{
-    background: transparent;
-    border: none;
+  .theme-btn:hover {{ color: var(--fg); border-color: var(--accent); }}
+  .sidebar-meta {{
+    padding: 7px 16px;
+    font-size: 0.74rem;
     color: var(--fg-muted);
-    font-size: 0.76rem;
-    padding: 3px 6px;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: color .12s, background .12s;
-  }}
-  .alpha button:hover {{ color: var(--fg-bright); background: var(--surface); }}
-  .alpha button.active {{ color: var(--accent); font-weight: 600; background: var(--accent-soft); }}
-  main {{
-    padding: 14px 0 72px;
-  }}
-  .entry {{
-    border: 1px solid transparent;
-    border-bottom-color: var(--border);
-    padding: 14px 12px;
-    border-radius: 0;
-    cursor: pointer;
-    transition: background .12s, border-color .12s, border-radius .12s;
-  }}
-  .entry:hover {{
-    background: var(--surface);
-    border-radius: 10px;
-    border-color: transparent;
-  }}
-  .entry.open {{
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    margin: 8px 0;
-    padding: 16px 18px;
-    box-shadow: var(--shadow);
-  }}
-  .entry-head {{
+    border-bottom: 1px solid var(--border);
     display: flex;
-    align-items: center;
-    gap: 10px;
+    justify-content: space-between;
   }}
-  .word-group {{
-    display: flex;
-    align-items: baseline;
-    gap: 9px;
-    flex-wrap: wrap;
+  .word-list {{
     flex: 1;
-    min-width: 0;
+    overflow-y: auto;
+    padding: 6px 8px 24px;
   }}
-  .word {{
-    font-size: 1.08rem;
-    font-weight: 650;
-    color: var(--fg-bright);
-    letter-spacing: -0.01em;
-  }}
-  .ipa {{
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.8rem;
-    color: var(--fg-muted);
-  }}
-  .speak-btn {{
-    background: transparent;
-    border: none;
-    color: var(--fg-muted);
-    cursor: pointer;
-    font-size: 0.86rem;
-    padding: 2px 5px;
-    border-radius: 6px;
-    line-height: 1;
-    transition: color .12s, background .12s;
-  }}
-  .speak-btn:hover {{ color: var(--accent); background: var(--accent-soft); }}
-  .pos {{
-    font-size: 0.77rem;
+  .letter-sep {{
+    position: sticky;
+    top: -6px;
+    background: var(--sidebar);
     color: var(--accent);
-    white-space: nowrap;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 8px 10px 4px;
+    z-index: 2;
   }}
-  .chev {{
-    color: var(--fg-muted);
-    font-size: 0.9rem;
-    transition: transform .16s ease;
-    user-select: none;
+  .w-item {{
+    padding: 8px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    transition: background .1s;
   }}
-  .entry.open .chev {{ transform: rotate(90deg); color: var(--accent); }}
-  .summary {{
-    margin-top: 4px;
-    font-size: 0.9rem;
+  .w-item:hover {{ background: var(--surface); }}
+  .w-item.active {{ background: var(--accent-bg); }}
+  .w-item-title {{
+    font-size: 0.93rem;
+    font-weight: 550;
+    color: var(--fg);
+  }}
+  .w-item.active .w-item-title {{ color: var(--accent); font-weight: 600; }}
+  .w-item-sub {{
+    font-size: 0.78rem;
     color: var(--fg-muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }}
-  .entry.open .summary {{ display: none; }}
-  .details {{
-    display: none;
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1px solid var(--border);
+  .more-btn {{
+    width: 100%;
+    margin-top: 8px;
+    background: var(--surface);
+    color: var(--fg-soft);
+    border: 1px solid var(--border);
+    padding: 8px;
+    border-radius: 7px;
+    font-size: 0.8rem;
+    cursor: pointer;
   }}
-  .entry.open .details {{ display: block; }}
+  .more-btn:hover {{ border-color: var(--accent); color: var(--fg); }}
+  .pane {{
+    height: 100vh;
+    overflow-y: auto;
+    padding: 56px 48px 80px;
+  }}
+  .article {{
+    max-width: 640px;
+    margin: 0 auto;
+  }}
+  .headword {{
+    font-family: var(--serif);
+    font-size: 2.4rem;
+    font-weight: 600;
+    color: var(--fg);
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }}
+  .meta-line {{
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }}
+  .ipa {{
+    font-family: var(--mono);
+    font-size: 0.9rem;
+    color: var(--fg-muted);
+  }}
+  .pos {{
+    font-size: 0.84rem;
+    font-style: italic;
+    color: var(--accent);
+  }}
+  .speak {{
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--fg-soft);
+    padding: 3px 10px;
+    border-radius: 99px;
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: border-color .12s, color .12s;
+  }}
+  .speak:hover {{ border-color: var(--accent); color: var(--accent); }}
+  .section {{
+    margin-top: 28px;
+  }}
+  .sec-title {{
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--fg-muted);
+    font-weight: 600;
+    margin-bottom: 12px;
+  }}
   .meanings {{
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 10px;
   }}
   .meanings li {{
-    font-size: 0.94rem;
+    font-size: 1.02rem;
     color: var(--fg);
+    padding-left: 16px;
+    position: relative;
   }}
-  .sub-block {{
-    margin-top: 12px;
-  }}
-  .sub-label {{
-    font-size: 0.7rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--fg-muted);
-    margin-bottom: 6px;
-    font-weight: 600;
+  .meanings li::before {{
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 11px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
   }}
   .phrases {{
     list-style: none;
     display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+    flex-direction: column;
+    gap: 8px;
   }}
   .phrases li {{
-    font-size: 0.84rem;
+    font-size: 0.95rem;
+    color: var(--fg-soft);
+  }}
+  .phrases .p-key {{
+    font-family: var(--serif);
     color: var(--fg);
-    background: var(--chip-bg);
-    border: 1px solid var(--border);
-    padding: 4px 10px;
-    border-radius: 7px;
+    font-weight: 600;
   }}
   .example {{
     border-left: 2px solid var(--accent);
-    padding: 2px 0 2px 12px;
-    font-size: 0.9rem;
+    padding: 4px 0 4px 18px;
+  }}
+  .example .en {{
+    font-family: var(--serif);
+    font-size: 1.06rem;
     color: var(--fg);
+    line-height: 1.65;
   }}
   .example .tr {{
     display: block;
+    margin-top: 6px;
+    font-size: 0.92rem;
     color: var(--fg-muted);
-    font-size: 0.86rem;
-    margin-top: 3px;
   }}
-  mark {{
-    background: var(--mark-bg);
-    color: var(--mark-fg);
-    border-radius: 3px;
-    padding: 0 2px;
-  }}
-  .more-wrap {{
-    text-align: center;
-    margin-top: 24px;
-  }}
-  #loadMore {{
-    background: var(--surface);
-    color: var(--fg);
-    border: 1px solid var(--border);
-    padding: 9px 22px;
-    border-radius: 9px;
-    font-size: 0.85rem;
-    cursor: pointer;
-    transition: border-color .15s, color .15s;
-  }}
-  #loadMore:hover {{ border-color: var(--accent); color: var(--fg-bright); }}
-  .empty {{
-    text-align: center;
+  .hint {{
+    margin-top: 48px;
+    font-size: 0.76rem;
     color: var(--fg-muted);
-    padding: 56px 0;
-    font-size: 0.95rem;
   }}
-  @media (max-width: 600px) {{
-    .wrap {{ padding: 0 12px; }}
-    .entry {{ padding: 13px 8px; }}
-    .entry.open {{ padding: 14px 14px; }}
-    .pos {{ display: none; }}
-    .entry.open .pos {{ display: inline; }}
+  @media (max-width: 780px) {{
+    body {{ overflow: auto; }}
+    .app {{ grid-template-columns: 1fr; height: auto; }}
+    .sidebar {{ height: 42vh; border-right: none; border-bottom: 1px solid var(--border); }}
+    .pane {{ height: auto; padding: 28px 20px 60px; }}
+    .headword {{ font-size: 1.9rem; }}
   }}
 </style>
 </head>
 <body>
-<header>
-  <div class="wrap header-inner">
-    <div class="search-row">
-      <div class="search-box">
-        <span class="search-icon">⌕</span>
-        <input id="search" type="search" placeholder="Kelime, anlam veya kalıp ara... (/)" autocomplete="off" autofocus>
-        <span class="count" id="stats">{len(entries)} kelime</span>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-top">
+      <div class="search-wrap">
+        <input id="search" type="search" placeholder="Kelime veya anlam ara..." autocomplete="off" autofocus>
       </div>
-      <button class="icon-btn" id="themeBtn" title="Açık / Koyu Tema">◐</button>
+      <button class="theme-btn" id="themeBtn" title="Açık / Koyu Tema">◐</button>
     </div>
-    <nav class="alpha" id="alphaBar"></nav>
-  </div>
-</header>
+    <div class="sidebar-meta">
+      <span id="stats">{len(entries)} kelime</span>
+      <span>↑ ↓ gezin</span>
+    </div>
+    <div class="word-list" id="wordList"></div>
+  </aside>
 
-<main class="wrap">
-  <div id="list"></div>
-  <div class="more-wrap">
-    <button id="loadMore" style="display:none">Daha fazla göster</button>
-  </div>
-</main>
+  <main class="pane">
+    <article class="article" id="detail"></article>
+  </main>
+</div>
 
 <script>
 const RAW = {data_json};
-
-const norm = s => (s || "").toLowerCase()
-  .replace(/İ/g, "i").replace(/ı/g, "i").replace(/ş/g, "s")
+const norm = s => (s || "").replace(/İ/g, "i").toLowerCase().replace(/\u0307/g, "")
+  .replace(/ı/g, "i").replace(/ş/g, "s")
   .replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ö/g, "o").replace(/ç/g, "c");
 
 const DATA = RAW.map(r => ({{
-  w: r[0],
-  ipa: r[1],
-  pos: r[2],
-  m: r[3],
-  p: r[4],
-  ex: r[5],
+  w: r[0], ipa: r[1], pos: r[2], m: r[3], p: r[4], ex: r[5],
   wNorm: norm(r[0]),
   blob: norm([r[0], ...r[3], ...r[4], ...r[5]].join(" "))
 }}));
 
-let activeLetter = "";
-let currentQuery = "";
 let filtered = DATA;
+let selectedIdx = 0;
 let shown = 0;
-const PAGE = 80;
+const PAGE = 120;
 
 const searchEl = document.getElementById("search");
-const listEl = document.getElementById("list");
+const listEl = document.getElementById("wordList");
+const detailEl = document.getElementById("detail");
 const statsEl = document.getElementById("stats");
-const loadMoreEl = document.getElementById("loadMore");
-const alphaBar = document.getElementById("alphaBar");
 const themeBtn = document.getElementById("themeBtn");
 
-const savedTheme = localStorage.getItem("vocab-theme");
-if (savedTheme === "light") document.documentElement.setAttribute("data-theme", "light");
+try {{
+  if (localStorage.getItem("vocab-theme") === "light") document.documentElement.setAttribute("data-theme", "light");
+}} catch (_) {{}}
 themeBtn.onclick = () => {{
-  const isLight = document.documentElement.getAttribute("data-theme") === "light";
-  if (isLight) {{
+  const light = document.documentElement.getAttribute("data-theme") === "light";
+  if (light) {{
     document.documentElement.removeAttribute("data-theme");
-    localStorage.setItem("vocab-theme", "dark");
+    try {{ localStorage.setItem("vocab-theme", "dark"); }} catch (_) {{}}
   }} else {{
     document.documentElement.setAttribute("data-theme", "light");
-    localStorage.setItem("vocab-theme", "light");
+    try {{ localStorage.setItem("vocab-theme", "light"); }} catch (_) {{}}
   }}
 }};
 
-["Tümü", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("")].forEach(lt => {{
-  const b = document.createElement("button");
-  b.textContent = lt;
-  if (lt === "Tümü") b.className = "active";
-  b.onclick = () => {{
-    activeLetter = lt === "Tümü" ? "" : lt.toLowerCase();
-    alphaBar.querySelectorAll("button").forEach(x => x.classList.remove("active"));
-    b.classList.add("active");
-    applyFilter();
-  }};
-  alphaBar.appendChild(b);
-}});
-
 const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-function highlight(text, q) {{
-  const safe = esc(text);
-  if (!q || q.length < 2) return safe;
-  const re = new RegExp("(" + q.replace(/[.*+?^${{}}()|[\\]\\\\]/g, "\\\\$&") + ")", "gi");
-  return safe.replace(re, "<mark>$1</mark>");
-}}
-
-function speak(word, ev) {{
-  ev.stopPropagation();
+function speak(word) {{
   if (!("speechSynthesis" in window)) return;
   window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(word);
@@ -650,100 +589,129 @@ function speak(word, ev) {{
   window.speechSynthesis.speak(u);
 }}
 
-function renderEntry(item, autoOpen) {{
-  const el = document.createElement("article");
-  el.className = "entry" + (autoOpen ? " open" : "");
-  el.onclick = () => el.classList.toggle("open");
-
-  const q = currentQuery;
-  const firstMeaning = item.m[0] || "";
-  const meanings = item.m.map(x => `<li>${{highlight(x, q)}}</li>`).join("");
-  const phrases = item.p.length
-    ? `<div class="sub-block"><div class="sub-label">Kalıplar</div><ul class="phrases">${{item.p.map(x => `<li>${{highlight(x, q)}}</li>`).join("")}}</ul></div>`
-    : "";
-  let examples = "";
-  if (item.ex.length) {{
-    const lines = item.ex.map(l => l.startsWith("(") ? `<span class="tr">${{esc(l)}}</span>` : `<div>${{esc(l)}}</div>`).join("");
-    examples = `<div class="sub-block"><div class="sub-label">Örnek</div><div class="example">${{lines}}</div></div>`;
+function formatPhrase(line) {{
+  const i = line.indexOf(":");
+  if (i > 0 && i < 55) {{
+    return `<span class="p-key">${{esc(line.slice(0, i))}}</span> — ${{esc(line.slice(i + 1).trim())}}`;
   }}
-
-  el.innerHTML = `
-    <div class="entry-head">
-      <div class="word-group">
-        <span class="word">${{highlight(item.w, q)}}</span>
-        ${{item.ipa && item.ipa !== "—" ? `<span class="ipa">${{esc(item.ipa)}}</span>` : ""}}
-        <button class="speak-btn" title="Telaffuzu dinle" aria-label="Dinle">🔊</button>
-      </div>
-      ${{item.pos ? `<span class="pos">${{esc(item.pos)}}</span>` : ""}}
-      <span class="chev">›</span>
-    </div>
-    <div class="summary">${{highlight(firstMeaning, q)}}</div>
-    <div class="details">
-      <ul class="meanings">${{meanings}}</ul>
-      ${{phrases}}
-      ${{examples}}
-    </div>
-  `;
-  el.querySelector(".speak-btn").onclick = ev => speak(item.w, ev);
-  return el;
+  return esc(line);
 }}
 
+function showDetail(idx) {{
+  selectedIdx = idx;
+  const item = filtered[idx];
+  if (!item) {{
+    detailEl.innerHTML = `<p style="color:var(--fg-muted)">Sonuç bulunamadı.</p>`;
+    return;
+  }}
+
+  listEl.querySelectorAll(".w-item.active").forEach(x => x.classList.remove("active"));
+  const activeNode = listEl.querySelector(`.w-item[data-i="${{idx}}"]`);
+  if (activeNode) {{
+    activeNode.classList.add("active");
+    activeNode.scrollIntoView({{ block: "nearest" }});
+  }}
+
+  const meaningsHtml = item.m.map(x => `<li>${{esc(x)}}</li>`).join("");
+  const phrasesHtml = item.p.length
+    ? `<section class="section"><div class="sec-title">Kalıplar</div><ul class="phrases">${{item.p.map(x => `<li>${{formatPhrase(x)}}</li>`).join("")}}</ul></section>`
+    : "";
+  let exHtml = "";
+  if (item.ex.length) {{
+    const lines = item.ex.map(l =>
+      l.startsWith("(") ? `<span class="tr">${{esc(l.replace(/^\\(|\\)$/g, ""))}}</span>` : `<div class="en">${{esc(l)}}</div>`
+    ).join("");
+    exHtml = `<section class="section"><div class="sec-title">Örnek</div><div class="example">${{lines}}</div></section>`;
+  }}
+
+  detailEl.innerHTML = `
+    <h1 class="headword">${{esc(item.w)}}</h1>
+    <div class="meta-line">
+      ${{item.ipa ? `<span class="ipa">${{esc(item.ipa)}}</span>` : ""}}
+      ${{item.pos ? `<span class="pos">${{esc(item.pos)}}</span>` : ""}}
+      <button class="speak" id="speakBtn">Dinle</button>
+    </div>
+    <section class="section">
+      <div class="sec-title">Anlam</div>
+      <ul class="meanings">${{meaningsHtml}}</ul>
+    </section>
+    ${{phrasesHtml}}
+    ${{exHtml}}
+    <div class="hint">Kısayollar: <strong>/</strong> ara · <strong>↑ ↓</strong> önceki/sonraki kelime</div>
+  `;
+  document.getElementById("speakBtn").onclick = () => speak(item.w);
+}}
+
+let lastLetter = "";
 function renderMore() {{
+  const oldMore = document.getElementById("moreBtn");
+  if (oldMore) oldMore.remove();
+
   const frag = document.createDocumentFragment();
-  const autoOpen = filtered.length <= 5;
-  const next = filtered.slice(shown, shown + PAGE);
-  next.forEach(item => frag.appendChild(renderEntry(item, autoOpen)));
+  const end = Math.min(shown + PAGE, filtered.length);
+  for (let i = shown; i < end; i++) {{
+    const item = filtered[i];
+    const lt = (item.w[0] || "#").toUpperCase();
+    if (!searchEl.value.trim() && lt !== lastLetter) {{
+      lastLetter = lt;
+      const sep = document.createElement("div");
+      sep.className = "letter-sep";
+      sep.textContent = lt;
+      frag.appendChild(sep);
+    }}
+    const row = document.createElement("div");
+    row.className = "w-item" + (i === selectedIdx ? " active" : "");
+    row.dataset.i = i;
+    row.innerHTML = `<div class="w-item-title">${{esc(item.w)}}</div><div class="w-item-sub">${{esc(item.m[0] || "")}}</div>`;
+    row.onclick = () => showDetail(i);
+    frag.appendChild(row);
+  }}
+  shown = end;
+  if (shown < filtered.length) {{
+    const btn = document.createElement("button");
+    btn.id = "moreBtn";
+    btn.className = "more-btn";
+    btn.textContent = `Daha fazla (${{shown}} / ${{filtered.length}})`;
+    btn.onclick = renderMore;
+    frag.appendChild(btn);
+  }}
   listEl.appendChild(frag);
-  shown += next.length;
-  loadMoreEl.style.display = shown < filtered.length ? "inline-block" : "none";
-  loadMoreEl.textContent = `Daha fazla göster (${{shown}} / ${{filtered.length}})`;
 }}
 
 function applyFilter() {{
-  currentQuery = searchEl.value.trim();
-  const q = norm(currentQuery);
-  filtered = DATA.filter(item => {{
-    if (activeLetter && !item.wNorm.startsWith(activeLetter)) return false;
-    if (q && !item.blob.includes(q)) return false;
-    return true;
-  }});
-
+  const q = norm(searchEl.value.trim());
+  filtered = q ? DATA.filter(x => x.blob.includes(q)) : DATA;
   if (q) {{
-    filtered.sort((a, b) => {{
-      const rank = x => x.wNorm === q ? 0 : x.wNorm.startsWith(q) ? 1 : x.wNorm.includes(q) ? 2 : 3;
-      return rank(a) - rank(b) || a.wNorm.localeCompare(b.wNorm);
+    filtered = [...filtered].sort((a, b) => {{
+      const r = x => x.wNorm === q ? 0 : x.wNorm.startsWith(q) ? 1 : x.wNorm.includes(q) ? 2 : 3;
+      return r(a) - r(b) || a.wNorm.localeCompare(b.wNorm);
     }});
   }}
-
+  statsEl.textContent = filtered.length === DATA.length ? `${{DATA.length}} kelime` : `${{filtered.length}} / ${{DATA.length}}`;
   listEl.innerHTML = "";
   shown = 0;
-  statsEl.textContent = filtered.length === DATA.length
-    ? `${{DATA.length}} kelime`
-    : `${{filtered.length}} / ${{DATA.length}}`;
-
-  if (!filtered.length) {{
-    listEl.innerHTML = '<div class="empty">Sonuç bulunamadı.</div>';
-    loadMoreEl.style.display = "none";
-    return;
-  }}
+  lastLetter = "";
+  selectedIdx = 0;
   renderMore();
+  showDetail(0);
 }}
 
-let timer;
-searchEl.addEventListener("input", () => {{
-  clearTimeout(timer);
-  timer = setTimeout(applyFilter, 50);
-}});
-loadMoreEl.addEventListener("click", renderMore);
+let t;
+searchEl.addEventListener("input", () => {{ clearTimeout(t); t = setTimeout(applyFilter, 50); }});
 
 document.addEventListener("keydown", e => {{
   if (e.key === "/" && document.activeElement !== searchEl) {{
-    e.preventDefault();
-    searchEl.focus();
-    searchEl.select();
+    e.preventDefault(); searchEl.focus(); searchEl.select();
   }} else if (e.key === "Escape" && document.activeElement === searchEl) {{
-    searchEl.value = "";
-    applyFilter();
+    searchEl.value = ""; applyFilter();
+  }} else if (e.key === "ArrowDown" && filtered.length) {{
+    e.preventDefault();
+    const nxt = Math.min(selectedIdx + 1, filtered.length - 1);
+    if (nxt >= shown) renderMore();
+    showDetail(nxt);
+  }} else if (e.key === "ArrowUp" && filtered.length) {{
+    e.preventDefault();
+    showDetail(Math.max(selectedIdx - 1, 0));
   }}
 }});
 
@@ -755,14 +723,19 @@ applyFilter();
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Normalize vocabulary.md and build offline vocab.html")
+    parser = argparse.ArgumentParser(description="Normalize vocabulary.md and build offline vocab HTML")
     parser.add_argument("--import-inbox", action="store_true", help="Import & merge notes/00-inbox.md into vocabulary.md")
     parser.add_argument("--normalize", action="store_true", help="Deduplicate & alphabetically sort vocabulary.md")
+    parser.add_argument("--input", type=Path, default=None, help="Override input vocabulary.md path")
+    parser.add_argument("--output", type=Path, default=None, help="Override output HTML path")
     args = parser.parse_args()
 
+    vocab_md = args.input or VOCAB_MD
+    vocab_html = args.output or VOCAB_HTML
+
     entries = []
-    if VOCAB_MD.exists():
-        entries.extend(parse_markdown(VOCAB_MD.read_text(encoding="utf-8")))
+    if vocab_md.exists():
+        entries.extend(parse_markdown(vocab_md.read_text(encoding="utf-8")))
 
     inbox_count = 0
     if args.import_inbox and INBOX_MD.exists():
@@ -770,19 +743,19 @@ def main():
         inbox_count = len(inbox_entries)
         entries.extend(inbox_entries)
 
-    if args.import_inbox or args.normalize or not VOCAB_MD.exists():
+    if args.import_inbox or args.normalize or not vocab_md.exists():
         merged, dups_removed = dedupe_and_merge(entries)
-        VOCAB_MD.parent.mkdir(parents=True, exist_ok=True)
-        VOCAB_MD.write_text(render_markdown(merged), encoding="utf-8")
-        print(f"Wrote {VOCAB_MD}: {len(merged)} unique words (imported {inbox_count} from inbox, removed {dups_removed} duplicates)")
+        vocab_md.parent.mkdir(parents=True, exist_ok=True)
+        vocab_md.write_text(render_markdown(merged), encoding="utf-8")
+        print(f"Wrote {vocab_md}: {len(merged)} unique words (imported {inbox_count} from inbox, removed {dups_removed} duplicates)")
         entries = merged
     else:
-        print(f"Loaded {VOCAB_MD}: {len(entries)} words")
+        print(f"Loaded {vocab_md}: {len(entries)} words")
 
-    VOCAB_HTML.parent.mkdir(parents=True, exist_ok=True)
-    VOCAB_HTML.write_text(build_html(entries), encoding="utf-8")
-    size_kb = VOCAB_HTML.stat().st_size / 1024
-    print(f"Wrote {VOCAB_HTML}: {len(entries)} words ({size_kb:.1f} KB)")
+    vocab_html.parent.mkdir(parents=True, exist_ok=True)
+    vocab_html.write_text(build_html(entries), encoding="utf-8")
+    size_kb = vocab_html.stat().st_size / 1024
+    print(f"Wrote {vocab_html}: {len(entries)} words ({size_kb:.1f} KB)")
 
 
 if __name__ == "__main__":

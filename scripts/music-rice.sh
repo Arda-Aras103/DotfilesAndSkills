@@ -13,7 +13,7 @@ TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 git clone --depth 1 https://github.com/ccatterina/plasmusic-toolbar.git "$TMP_DIR/plasmusic-toolbar"
 if kpackagetool6 --type Plasma/Applet --show plasmusic-toolbar >/dev/null 2>&1; then
-  kpackagetool6 --type Plasma/Applet --upgrade "$TMP_DIR/plasmusic-toolbar/src/"
+  kpackagetool6 --type Plasma/Applet --upgrade "$TMP_DIR/plasmusic-toolbar/src/" || true
 else
   kpackagetool6 --type Plasma/Applet --install "$TMP_DIR/plasmusic-toolbar/src/"
 fi

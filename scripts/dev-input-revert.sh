@@ -2,8 +2,8 @@
 set -euo pipefail
 
 echo "[1/3] Removing git-delta..."
-sudo dnf remove -y git-delta
-sudo dnf autoremove -y
+sudo dnf remove -y git-delta || true
+sudo dnf autoremove -y || true
 
 echo "[2/3] Restoring Git config..."
 if [[ -f "$HOME/.gitconfig.rice.bak" ]]; then

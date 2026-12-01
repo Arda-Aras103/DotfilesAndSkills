@@ -1,0 +1,68 @@
+/* Tokyo Night Canonical Palette Override for Adwaita-for-Steam
+ * Matches kde-tokyo-rice palette tokens exactly.
+ */
+:root {
+    --adw-color-scheme: dark !important;
+
+    /* Accents & Status */
+    --adw-accent-bg-light: #7aa2f7 !important;
+    --adw-accent-bg-dark: #7aa2f7 !important;
+    --adw-destructive-bg-light: #f7768e !important;
+    --adw-destructive-bg-dark: #f7768e !important;
+    --adw-destructive-fg: #16161e !important;
+    --adw-success-bg-light: #9ece6a !important;
+    --adw-success-bg-dark: #9ece6a !important;
+    --adw-success-fg: #16161e !important;
+    --adw-warning-bg-light: #e0af68 !important;
+    --adw-warning-bg-dark: #e0af68 !important;
+    --adw-warning-fg: #16161e !important;
+    --adw-error-bg-light: #f7768e !important;
+    --adw-error-bg-dark: #f7768e !important;
+    --adw-error-fg: #16161e !important;
+
+    /* Main Canvas & View */
+    --adw-window-bg: #1a1b26 !important;
+    --adw-window-fg: #c0caf5 !important;
+    --adw-view-bg: #1a1b26 !important;
+    --adw-view-fg: #c0caf5 !important;
+
+    /* Headerbar & Sidebars */
+    --adw-headerbar-bg: #16161e !important;
+    --adw-headerbar-fg: #c0caf5 !important;
+    --adw-headerbar-backdrop: #16161e !important;
+    --adw-headerbar-shade: rgba(47, 53, 73, 0.55) !important;
+    --adw-headerbar-darker-shade: rgba(22, 22, 30, 0.9) !important;
+
+    --adw-sidebar-bg: #16161e !important;
+    --adw-sidebar-fg: #c0caf5 !important;
+    --adw-sidebar-backdrop: #16161e !important;
+    --adw-sidebar-shade: rgba(47, 53, 73, 0.45) !important;
+
+    --adw-secondary-sidebar-bg: #16161e !important;
+    --adw-secondary-sidebar-fg: #a9b1d6 !important;
+    --adw-secondary-sidebar-backdrop: #16161e !important;
+    --adw-secondary-sidebar-shade: rgba(47, 53, 73, 0.45) !important;
+
+    /* Cards, Dialogs, Popovers & Thumbnails */
+    --adw-card-bg: #24283b !important;
+    --adw-card-fg: #c0caf5 !important;
+    --adw-card-shade: rgba(22, 22, 30, 0.55) !important;
+
+    --adw-dialog-bg: #24283b !important;
+    --adw-dialog-fg: #c0caf5 !important;
+
+    --adw-popover-bg: #24283b !important;
+    --adw-popover-fg: #c0caf5 !important;
+    --adw-popover-shade: rgba(22, 22, 30, 0.65) !important;
+
+    --adw-thumbnail-bg: #24283b !important;
+    --adw-thumbnail-fg: #c0caf5 !important;
+
+    --adw-shade: rgba(22, 22, 30, 0.45) !important;
+    --adw-banner: #283457 !important;
+
+    /* User Presence Colors */
+    --adw-user-offline: #565f89 !important;
+    --adw-user-online: #7dcfff !important;
+    --adw-user-ingame: #9ece6a !important;
+}

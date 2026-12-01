@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 import datetime as dt
+import json
 import re
+from collections import Counter
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -14,7 +16,8 @@ from hook_common import emit_json, read_hook_payload
 _DATE_RE = re.compile(r"\b(20\d{2}-\d{2}-\d{2})\b")
 _MD_LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
 _ITEM_ID_RE = re.compile(r"\b((?:APP|TGT)-\d+)\b")
-_STOP_SECTIONS = ("## Arşiv", "## Kapalı", "## Uymaz", "## Bakılmadı", "### Sonraki pencere")
+_STOP_SECTIONS = ("## Arşiv", "## Kapalı", "## Uymaz", "## Bakılmadı")
+_SKIP_SUBSECTIONS = ("### Sonraki pencere",)
 _SKIP_ROW_MARKERS = ("❌ Red", "İptal", "Tamamlandı", "Son güncelleme")
 _APPLIED_KANBAN_HEADERS = (
     "### 📨 Başvuruldu",
@@ -56,7 +59,9 @@ _GENERIC_LINK_TITLES = frozenset(
         "smartrecruiters",
     }
 )
-_INBOX_UNCHECKED_RE = re.compile(r"^\s*[-*]\s+(?!\[[xX]\])(?:\[\s*\]\s+)?\S")
+_INBOX_CHECKED_RE = re.compile(r"^\s*[-*]\s+\[[xX]\]\s*")
+_INBOX_CAPTURE_MARKER = "<!-- Yakalama -->"
+_FRICTION_NUM_RE = re.compile(r"\b(?:0x[0-9a-fA-F]+|\d{3,})\b|line \d+|col \d+")
 
 
 def _normalize_url(raw_url: str) -> str | None:
@@ -185,11 +190,18 @@ def _extract_urgent_lines(
     seen_app_keys: set[tuple[str, str]] = set()
     section_mode = "career" if md_path.name == "career.md" else ""
     applied_urls, applied_titles = applied_keys or (set(), set())
+    skip_subsection = False
 
     for raw_line in md_path.read_text(encoding="utf-8").splitlines():
         line = raw_line.strip()
         if any(line.startswith(sec) for sec in _STOP_SECTIONS):
             break
+        if line.startswith(("## ", "### ")):
+            skip_subsection = any(line.startswith(sec) for sec in _SKIP_SUBSECTIONS)
+            if skip_subsection:
+                continue
+        if skip_subsection:
+            continue
         if md_path.name == "applications.md":
             if line.startswith("## "):
                 if "Yaklaşan Tarihler" in line:
@@ -245,21 +257,83 @@ def check_inbox_backlog(inbox_path: Path, threshold: int = 10) -> str | None:
     """Return a zero-content count alert if notes/00-inbox.md meets or exceeds threshold."""
     if not inbox_path.is_file():
         return None
+    text = inbox_path.read_text(encoding="utf-8", errors="replace")
+    body = text.split(_INBOX_CAPTURE_MARKER, 1)[1] if _INBOX_CAPTURE_MARKER in text else text
     count = 0
-    for raw_line in inbox_path.read_text(encoding="utf-8").splitlines():
-        if _INBOX_UNCHECKED_RE.match(raw_line):
-            count += 1
+    for raw_line in body.splitlines():
+        stripped = raw_line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        if stripped.startswith("<!--") and stripped.endswith("-->"):
+            continue
+        if stripped in {"---", "***", "___"}:
+            continue
+        if _INBOX_CHECKED_RE.match(raw_line):
+            continue
+        count += 1
     if count >= threshold:
         return f"[notes/00-inbox.md] {count} bekleyen ham not birikti"
     return None
+
+
+def check_friction_backlog(
+    log_path: Path,
+    today: dt.date,
+    *,
+    window_days: int = 7,
+    total_threshold: int = 15,
+    repeat_threshold: int = 5,
+) -> str | None:
+    """Return a zero-token alert if recent friction events exceed threshold."""
+    if not log_path.is_file():
+        return None
+    since = dt.datetime(today.year, today.month, today.day, tzinfo=dt.timezone.utc) - dt.timedelta(days=window_days)
+    total = 0
+    err_counts: Counter[tuple[str, str]] = Counter()
+    for raw_line in log_path.read_text(encoding="utf-8", errors="replace").splitlines():
+        if not raw_line.strip():
+            continue
+        try:
+            row = json.loads(raw_line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(row, dict):
+            continue
+        raw_ts = str(row.get("ts") or "")
+        if raw_ts:
+            try:
+                parsed = dt.datetime.fromisoformat(raw_ts.replace("Z", "+00:00"))
+                if parsed.tzinfo is None:
+                    parsed = parsed.replace(tzinfo=dt.timezone.utc)
+                if parsed.astimezone(dt.timezone.utc) < since:
+                    continue
+            except ValueError:
+                pass
+        total += 1
+        if row.get("event") == "PostToolUse":
+            tool = str(row.get("tool") or "unknown")
+            sig = _FRICTION_NUM_RE.sub("N", str(row.get("error") or "").strip())[:80]
+            err_counts[(tool, sig)] += 1
+
+    top_tool, top_repeat = ("", 0)
+    if err_counts:
+        (top_tool, _), top_repeat = err_counts.most_common(1)[0]
+    if total < total_threshold and top_repeat < repeat_threshold:
+        return None
+    detail = f" (en sık: {top_tool} ×{top_repeat})" if top_repeat >= 2 else ""
+    return f"[logs/agent-friction.jsonl] Son {window_days} günde {total} sürtünme birikti{detail} — 'ajan denetimi' çalıştır"
 
 
 def build_session_start_response(
     payload: dict[str, Any],
     today: dt.date | None = None,
 ) -> dict[str, Any]:
-    """Return a concise SessionStart systemMessage only when <7d deadlines or inbox backlog exist."""
-    ws_paths = payload.get("workspacePaths") or []
+    """Return a concise SessionStart systemMessage only when <7d deadlines, inbox, or friction alerts exist."""
+    ws_paths = [
+        str(p).strip()
+        for p in (payload.get("workspacePaths") or [])
+        if isinstance(p, str) and p.strip()
+    ]
     root = Path(ws_paths[0]) if ws_paths else Path(__file__).resolve().parent.parent
     ref_day = today or dt.date.today()
 
@@ -271,10 +345,14 @@ def build_session_start_response(
         for item in _extract_urgent_lines(root / rel, ref_day, applied_keys=keys):
             urgent.append(f"[{rel}] {item}")
 
+    urgent.sort(key=lambda entry: entry.split("] ", 1)[1][:10])
     lines = [f"- {u}" for u in urgent[:5]]
     inbox_alert = check_inbox_backlog(root / "notes/00-inbox.md")
     if inbox_alert:
         lines.append(f"- {inbox_alert}")
+    friction_alert = check_friction_backlog(root / "logs/agent-friction.jsonl", ref_day)
+    if friction_alert:
+        lines.append(f"- {friction_alert}")
 
     if not lines:
         return {"injectSteps": []}

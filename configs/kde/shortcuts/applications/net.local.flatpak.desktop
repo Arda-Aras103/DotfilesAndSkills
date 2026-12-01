@@ -1,0 +1,7 @@
+[Desktop Entry]
+Exec=flatpak run org.previewqt.PreviewQt %%f
+Name=PreviewQt QuickLook
+NoDisplay=true
+StartupNotify=false
+Type=Application
+X-KDE-GlobalAccel-CommandShortcut=true

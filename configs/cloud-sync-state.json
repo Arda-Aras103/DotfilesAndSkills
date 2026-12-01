@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-01T08:25:42.000000+00:00",
+  "career_sha256": "03be2a73be37c60af7e2eabcc1f9850b217509b295fb1648f016ba5438bd8386",
+  "career_file_id": "1QXTD_RTbOqOW-_Dg-61Ik4IAIW3giUdE",
+  "career_drive_mtime": "2026-12-01T08:24:45.011Z",
+  "reports": {
+    "applications.md": {
+      "sha256": "8c3ef41e973a0bfe9c8c7e5a96cd02f5293439cd1b48d0707073c56d9de62418",
+      "file_id": "1HZ_VAHX8cvBVMh-VmZAbIWoBXtXcJyCp",
+      "drive_mtime": "2026-12-01T08:24:41.136Z"
+    },
+    "attendance.md": {
+      "sha256": "ab12139ffcaed1024f69322c5f5cc2df3386bbd09eacbc3fd0272249efd9b804",
+      "file_id": "1k_jLWcDVrDfzuwpwrOgPuhDphgNffyO1",
+      "drive_mtime": "2026-11-30T08:33:54.203Z"
+    },
+    "backlog.md": {
+      "sha256": "e035c204e7c7d8b8950549b5811f5d39768b6ecbb9bae6d869ba30ff00ac4b9d",
+      "file_id": "13ISrLY74dIL2RrKt3PdXCu_E3SdacJTE",
+      "drive_mtime": "2026-12-01T08:09:24.338Z"
+    },
+    "erasmus-email-template.md": {
+      "sha256": "3a14d71ab967ebba315aff7dddf8ac55f6fffb8a78c85f3f47242e704f3eed95",
+      "file_id": "17uzSk7_414vldAhEvA8u0Sn4zX-U9P1O",
+      "drive_mtime": "2026-11-30T08:34:03.078Z"
+    },
+    "learning-resources.md": {
+      "sha256": "4d34753f01dd81d25640bd7931dfd41970a786a88daa5b96f8d5c44fe227b15b",
+      "file_id": "1xEm6DEcDUYKEaZ7yWhquAmOXHy2JzO-J",
+      "drive_mtime": "2026-11-30T08:34:05.747Z"
+    },
+    "network.md": {
+      "sha256": "d64cc6dc0c2062f1bb6ab8eaaac722d348b4cff9191f0bfe7edadd4d9ec9551d",
+      "file_id": "1GtT9hjGRTp3fHVztU_jNQgnQJPpejKvf",
+      "drive_mtime": "2026-11-30T08:34:08.561Z"
+    }
+  },
+  "automation": {
+    "profile.md": {
+      "sha256": "d914e84ae6593752fcd2efcb293e56d939475033cc5a79de2f556b64043c7ac7",
+      "file_id": "1_pJ1CdlkNF8sza4pQ8AcpSSgd79yQeev",
+      "drive_mtime": "2026-11-30T07:47:06.585Z"
+    },
+    "opportunity-scan-SKILL.md": {
+      "sha256": "4d47c1d673681812471897f70ff90675904550f26cb5cfd58b6c3682b0ca0b26",
+      "file_id": "1EfALNHUAs8xzXkTyQD9Jw88VI2XMWjZM",
+      "drive_mtime": "2026-11-30T07:47:08.956Z"
+    },
+    "opportunity-scan-sources.md": {
+      "sha256": "4f69c917e954356d2a57851d98e674d50e5606698a03ea4377b25b2c151bc1ca",
+      "file_id": "12oua66AOM4JmzvHTJH4gWqEWnziNYv43",
+      "drive_mtime": "2026-11-30T07:47:11.397Z"
+    },
+    "hidden-opportunities.txt": {
+      "sha256": "eb0acfc1ea6836b8782e5deee2f6489ed1be7fff1da2abae2cbf0b93c6c947ab",
+      "file_id": "1mlV7vtzn-sUSThhNGQAFM6i8YoQUxe3U",
+      "drive_mtime": "2026-12-01T08:25:33.181Z"
+    },
+    "career_board_check.py": {
+      "sha256": "0db20b122ab03e70c584ed4303c240e3ccccbed30197bba658728786031aedf7",
+      "file_id": "1yQuGeVq36YFjB-7ZjNPOSlcTlGZUMR5e",
+      "drive_mtime": "2026-11-30T07:47:15.959Z"
+    }
+  }
+}

@@ -5,6 +5,7 @@ echo "[1/4] Removing ~/.bashrc CLI block..."
 if [[ -f "$HOME/.bashrc" ]]; then
   sed -i '/^# >>> rice-cli >>>$/,/^# <<< rice-cli <<<$/d' "$HOME/.bashrc"
 fi
+rm -f "$HOME/.bashrc.rice.bak"
 
 echo "[2/4] Removing bat config..."
 rm -rf "$HOME/.config/bat"

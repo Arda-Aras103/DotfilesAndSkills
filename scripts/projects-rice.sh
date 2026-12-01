@@ -139,13 +139,22 @@ run_installer_with_target() {
   local name="$1"
   local build_dir="$2"
   local inst_dir="$build_dir"
+  local created_link=0
   if [[ -e "$inst_dir/target" && ! -L "$inst_dir/target" ]]; then
     inst_dir="$TMP_DIR/$name-inst"
     mkdir -p "$inst_dir"
     tar --exclude=target -cf - -C "$build_dir" . | tar -xf - -C "$inst_dir"
+  elif [[ ! -e "$inst_dir/target" ]]; then
+    created_link=1
   fi
   ln -sfn "$CARGO_TARGET_DIR" "$inst_dir/target"
-  bash "$inst_dir/install.sh"
+  if bash "$inst_dir/install.sh"; then
+    [[ "$created_link" -eq 1 ]] && rm -f "$inst_dir/target"
+  else
+    local rc=$?
+    [[ "$created_link" -eq 1 ]] && rm -f "$inst_dir/target"
+    return "$rc"
+  fi
 }
 
 # KQuickLook

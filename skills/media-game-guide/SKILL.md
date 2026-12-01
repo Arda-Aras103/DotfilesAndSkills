@@ -4,83 +4,35 @@ description: Film, series, and game runtime cards, continue or drop game decisio
 user-invocable: true
 metadata:
   type: workflow
-  version: "1.1"
+  version: "1.3"
 ---
 
 # Media & Game Guide
 
 Runtime cards for film/series/games, continue-or-drop game verdicts, and QoL modding/settings guidance.
 
-## When
+## When & Modes
 
-Route into one or more modes based on the request (combine Mode 1 + Mode 2 only when the user asks both):
-
-- **Mode 1 — Runtime & Score Card:** Bare title list or questions about runtime, seasons, episodes, HowLongToBeat hours, IMDb, or Metacritic.
-- **Mode 2 — Continue or Drop Decision:** `devam mı`, `bırakayım mı`, `drop early`, `grind`, or fatigue check on a game.
-- **Mode 3 — Modding, QoL & Settings:** `mod öner`, `qol modları`, `ideal ayarlar`, `mod kurulumu`, game library mod check (Mode 3A), or ranking a pasted mod list into 4 tiers (Mode 3B).
+Route into one or more modes (combine Mode 1 + Mode 2 only when asked for both):
+- **Mode 1 — Runtime & Score Card:** Bare title list or runtime/season/episode/HLTB/IMDb/Metacritic lookup.
+- **Mode 2 — Continue or Drop Decision:** `devam mı`, `bırakayım mı`, `drop early`, `grind`, or fatigue check.
+- **Mode 3 — Modding, QoL & Settings:** Game/library QoL loadout (`Mode 3A`) or 4-tier ranking of a pasted mod list (`Mode 3B`).
 
 ## Workflow & Sources
 
-### Mode 1 — Runtime & Score Card
-- **Sources:** IMDb, Wikipedia, and official site for film/series; HowLongToBeat (Main / Main+Extra / Completionist, all-playstyles average) and Metacritic (metascore 0-100, not user score) for games. Never pull numbers from blogs or listicles.
-- **Format Rules:** Duration as `Y saat Z dk` (drop `0 dk`; games may use `A saat`). IMDb to one decimal (`8.4/10`, no vote count/link). Ongoing series marked `(devam ediyor)` using released episodes only. Separate blocks for mini-series, anthologies, and trilogies with `---`. No tables.
+Read `references/templates-and-tiers.md` for exact card layouts and the 4-tier rubric.
 
-### Mode 2 — Continue or Drop Decision
-- **Rule:** A game is finished the moment enjoyment stops. Past the fatigue point, continue only if the next 1–2 hours unlock a new mechanic, structural paradigm shift, or narrative breakthrough. Pure stat scaling, idle loops, or repetitive grind means drop now (`Drop Early`).
-- If the user supplies personal hours/notes or asks for a recorded call (`kayit yok` if none supplied), weigh enjoyment over old notes. Do not invent HLTB hours if Mode 1 was not requested.
-
-### Mode 3 — Modding, QoL & Settings
-- **Sources:** Steam Workshop, Thunderstore (`r2modman`), Modrinth (`Prism Launcher`), NexusMods, CurseForge, Reloaded-II, tModLoader, GameJolt, PCGamingWiki.
-- **Mode 3A (Game / Library QoL):** Separate moddable games from unmoddable/edition-locked titles (**Diğer Oyunların Durumu**). Identify mod manager (with Fedora/Proton notes like `WINEDLLOVERRIDES` only when relevant), standout grind-reducing QoL mods (tag content expansions with `*(İçerik)*`), and critical `Vanilla:` / `Mod:` settings.
-- **Mode 3B (4-Tier Mod List Ranking):** Group pasted mods into 5 categories (`Performans & Temel Altyapı`, `Arayüz & Bilgilendirme (HUD)`, `Yaşam Kalitesi (QoL)`, `Çok Oyunculu & Teknik`, `Grafik & Kozmetik`) and rank into 4 tiers:
-  1. **1. Kademe (Temel & Performans):** Rendering optimization, mod menus, config APIs, shader loaders.
-  2. **2. Kademe (En Yüksek Faydalı QoL):** High-frequency HUD/inventory/inspection tools without breaking balance.
-  3. **3. Kademe (Oynanış Tarzına Bağlı):** Minimaps, schematics, LOD distance, voice/co-op host tools (prefer clean open tools like `e4mc` / `World Host`).
-  4. **4. Kademe (Saf Kozmetik):** Particles, animations, 3D skin layers, sound packs.
+- **Mode 1:** Verify on IMDb, Wikipedia, and official sites (film/series) or HowLongToBeat (all-playstyles average) and Metacritic metascore (games)—never pull numbers from blogs/listicles.
+- **Mode 2:** A game ends when enjoyment stops. Past fatigue, continue only if the next 1–2 hours unlock a new mechanic, paradigm shift, or narrative breakthrough; pure stat scaling or repetitive grind = `Drop Early`. Weigh current enjoyment over old notes; do not invent HLTB hours if Mode 1 wasn't asked.
+- **Mode 3:** Check Steam Workshop, Thunderstore (`r2modman`), Modrinth (`Prism Launcher`), NexusMods, CurseForge, Reloaded-II, tModLoader, GameJolt, Codeberg/GitHub, and PCGamingWiki. Prefer grind-reducing QoL over cheats/cosmetic bloat, and prefer **open-source, non-destructive drop-in fixes** (e.g., open-source ASI/DLL/Lua mods) over closed-source `.exe` patchers.
+- **Mode 3 Install & Security Proof (Linux/Proton):** Never install a mod without user confirmation. When downloading/installing external binaries (`.dll`/`.asi`/`.exe`) or scripts (`.lua`), verify the official source & open-source status (never execute Windows `.exe` installers if the needed `.dll`/`.ini` can be extracted statically), run a **static PE audit** (imported DLLs, network/shell/process APIs, embedded URLs) or inspect `.lua`/`.ini` directly, and report **SHA-256 + clickable VirusTotal links** (`https://www.virustotal.com/gui/file/<sha256>`). Always pair install steps with the exact Proton `WINEDLLOVERRIDES` string (when required) and a clean one-line uninstall command.
 
 ## Output
 
-Language matches the user. Keep exact Mode 1 / Mode 2 card labels.
-
-### Mode 1 Cards (No tables; separate titles with `---`)
-```
-Title (Year) (film | mini-series | anthology | film trilogy)
-Özet: 1-2 cümle.
-Süre: Y saat Z dk
-IMDb: X.X/10
-Platform: Resmi platform veya Veri bulunamadı
----
-Title (Year) (dizi)
-Özet: 1-2 cümle.
-Sezon: N
-Toplam bölüm: M
-Bölüm başı: ~X dk
-Toplam: Y saat Z dk
-IMDb: X.X/10
-Platform: Resmi platform veya Veri bulunamadı
----
-Title (Year) (oyun)
-Özet: 1-2 cümle.
-Main: A saat
-Main+Extra: B saat
-Completionist: C saat
-Metacritic: NN
-Platform: Steam / Game Pass / PS5 veya Veri bulunamadı
-```
-
-### Mode 2 Card
-```
-Title
-Karar: Drop Early / Must Play / Play until stale / Push Through
-Neden: 1-2 cümle
-Sınır: yorgunluktan sonra en fazla 1-2 saat; yeni mekanik yoksa bırak
-```
-
-### Mode 3A Table & Mode 3B List
-- **Mode 3A:** Table `| Oyun | Kurulum Aracı | Öne Çıkan QoL Modları | Kritik Oyun & Mod Ayarları (Settings) |` + optional `### 2. Diğer Oyunların Durumu` (omit section 2 for a single moddable game unless an edition caveat exists).
-- **Mode 3B:** `### 1. Modların Gruplandırılması ve Açıklanması` (5 categories) + `### 2. Öncelik ve Mantık Sıralaması` (4 tiers).
+Match user language and use the exact templates in `references/templates-and-tiers.md`.
 
 ## Constraints
 
-- **No spoilers:** Never reveal endings, twists, deaths, killers, or late-act content (do not write `"spoiler yok"` in the card).
-- **No invention:** Found data -> type it; missing runtime, score, note, or mod support -> `Veri bulunamadı` (or `kayit yok` for missing personal call notes).
+- **No spoilers:** Never reveal endings, twists, deaths, killers, or late-act content (do not write `"spoiler yok"`).
+- **No invention:** Missing runtime, score, note, or mod support → `Veri bulunamadı` (or `kayit yok` for missing personal notes).
+- **No unsolicited game/graphics edits:** Focus Mode 3 on mods/QoL; only cover game graphics or overlay settings when explicitly asked, and never edit game `.ini` files, launcher `.desktop` overrides, or HUD configs directly without explicit user confirmation.

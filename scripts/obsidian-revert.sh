@@ -67,6 +67,8 @@ for vp in sorted(vaults):
         fpath = os.path.join(obs_dir, fname)
         if os.path.isfile(fpath + ".rice.bak"):
             shutil.move(fpath + ".rice.bak", fpath)
+        elif os.path.isfile(fpath):
+            os.remove(fpath)
 
     print(f"Reverted Tokyo Night snippet & settings in vault: {vp}")
 EOF
@@ -89,16 +91,16 @@ for sec in list(cfg.sections()):
         cfg.remove_section(sec)
         removed.append(sec)
 
-if removed and cfg.has_section("General"):
-    for key in ("Order", "rules"):
-        if cfg.has_option("General", key):
-            items = [r for r in cfg.get("General", key).split(",") if r and r not in removed]
-            cfg.set("General", key, ",".join(items))
-            if key == "rules":
-                cfg.set("General", "count", str(len(items)))
-
-with open(path, "w", encoding="utf-8") as f:
-    cfg.write(f, space_around_delimiters=False)
+if removed:
+    if cfg.has_section("General"):
+        for key in ("Order", "rules"):
+            if cfg.has_option("General", key):
+                items = [r for r in cfg.get("General", key).split(",") if r and r not in removed]
+                cfg.set("General", key, ",".join(items))
+                if key == "rules":
+                    cfg.set("General", "count", str(len(items)))
+    with open(path, "w", encoding="utf-8") as f:
+        cfg.write(f, space_around_delimiters=False)
 EOF
 
 if command -v dbus-send >/dev/null 2>&1; then

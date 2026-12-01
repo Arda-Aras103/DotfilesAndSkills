@@ -27,7 +27,8 @@ from session_start_context import (  # noqa: E402
 _FRONTMATTER_RE = re.compile(r"^---\n(.*?)\n---(?:\n|$)", re.S)
 _REL_LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 _SCHEME_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
-_CAREER_STOP_SECTIONS = ("## Uymaz", "## Kapalı", "## Bakılmadı", "## Arşiv", "### Sonraki pencere")
+_CAREER_STOP_SECTIONS = ("## Uymaz", "## Kapalı", "## Bakılmadı", "## Arşiv")
+_CAREER_SKIP_SUBSECTIONS = ("### Sonraki pencere",)
 _EXCLUDED_NOTES_PARTS = frozenset({".obsidian", ".trash", ".git", "assets"})
 
 
@@ -70,11 +71,15 @@ def _check_career_and_applications(
     applied_urls, applied_titles = extract_applied_keys(apps_path)
 
     if career_path.is_file() and (applied_urls or applied_titles):
+        skip_subsection = False
         for idx, raw_line in enumerate(career_path.read_text(encoding="utf-8").splitlines(), start=1):
             line = raw_line.strip()
             if any(line.startswith(sec) for sec in _CAREER_STOP_SECTIONS):
                 break
-            if not line.startswith("- "):
+            if line.startswith(("## ", "### ")):
+                skip_subsection = any(line.startswith(sec) for sec in _CAREER_SKIP_SUBSECTIONS)
+                continue
+            if skip_subsection or not line.startswith("- "):
                 continue
             if line_matches_applied(line, applied_urls, applied_titles):
                 label_m = re.search(r"\[([^\]]+)\]", line)
@@ -151,12 +156,13 @@ def _check_notes_vault(root: Path) -> tuple[list[VaultFinding], int]:
         text = md_path.read_text(encoding="utf-8", errors="replace")
 
         if md_path.name != "00-inbox.md":
+            body_text = _FRONTMATTER_RE.sub("", text, count=1)
             stripped_lines = [
                 ln.strip()
-                for ln in text.splitlines()
+                for ln in body_text.splitlines()
                 if ln.strip() and not ln.strip().startswith(("<!--", "---"))
             ]
-            if not text.strip() or not stripped_lines:
+            if not body_text.strip() or not stripped_lines:
                 findings.append(
                     VaultFinding(
                         category="empty_note",

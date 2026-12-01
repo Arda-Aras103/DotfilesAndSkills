@@ -1,78 +1,38 @@
 ---
 name: media-web-archiver
-description: Downloads YouTube videos with 1080p MP4 and SRT subtitles via yt-dlp, batch direct files via GNU Wget, and offline single-file HTML or SPA pages via SingleFile CLI and Monolith. Triggers include indir, hepsini indir, subtitle bul, altyazi bul, youtu.be, watch later, listeden indir, wget, wget indir, direkt indir, dosya indir, bolum indir, wgetrc, sayfayi arsivle, tek html kaydet, singlefile, offline kaydet, monolith ile kaydet.
+description: Downloads YouTube 1080p MP4 and SRT via yt-dlp, batch files via GNU Wget, extracts clean Markdown via defuddle or offline HTML archives via SingleFile and Monolith, and transcribes media with GPU faster-whisper. Triggers include indir, hepsini indir, altyazi bul, youtu.be, watch later, wget, dosya indir, bolum indir, defuddle, sayfayi arsivle, tek html kaydet, singlefile, offline kaydet, monolith, transkript, yaziya dok, whisper.
 user-invocable: true
 metadata:
   type: workflow
-  version: "1.1"
+  version: "1.5"
 ---
 
 # Media & Web Archiver
 
-Downloads YouTube videos + subtitles, direct file/episode URL batches, and offline single-file web/SPA archives to disk.
+Downloads YouTube videos/subtitles, direct file batches, offline HTML/SPA archives, and runs local GPU transcription.
 
 ## When & Modes
 
-- **Mode 1 — YouTube Video & Subtitles (`yt-dlp`):** Pasted `youtube.com/watch` or `youtu.be` links, batch link text file, or Watch Later (`:ytwatchlater`).
-- **Mode 2 — Direct File / Episode Batch (`wget`):** Direct HTTP/HTTPS/FTP file or media URLs (`.mp4`, `.mkv`, `.zip`, CDN links) or comma/newline `URL label` lists.
-- **Mode 3 — Web Page / SPA Archive (`single-file-cli` / `monolith`):** Web or JS-rendered SPA URL with `sayfayı arşivle`, `tek html kaydet`, `singlefile`, `offline kaydet`, or `monolith`.
+- **Mode 1 — YouTube (`yt-dlp`):** `youtube.com/watch`, `youtu.be`, URL list, `:ytwatchlater`, or picks from `channel-radar`.
+- **Mode 2 — Direct Batch (`wget`):** Direct media/archive URLs or labeled episode lists.
+- **Mode 3 — Web Extraction & Offline Archive:** Clean Markdown via `defuddle parse "<URL>" --md`, or full offline `.html` snapshot (`singlefile`, `monolith`).
+- **Mode 4 — GPU Transcription (`faster-whisper`):** Local video/audio (`transkript`, `yazıya dök`, `whisper`); pass outputs to `academic-notes` (Mode 2/3) for notes/study packs.
 
 ## Workflow
 
-### Mode 1 — YouTube Video & Subtitles
-1. Parse video IDs (strip mix/autoplay params unless a playlist was explicitly asked) or target `:ytwatchlater`.
-2. Run the helper script from `/workspace`:
-   ```bash
-   ./.agents/skills/media-web-archiver/scripts/download.sh "<URL|urls.txt>"
-   ./.agents/skills/media-web-archiver/scripts/download.sh --watch-later --browser zen
-   ```
-3. Output goes into per-video folders `videos/<title> [<id>]/` with 1080p (or best <=1080p) MP4 and `.srt` captions (official track first, else auto captions in `en.*,tr.*,.*-orig`).
+Read `references/modes-and-templates.md` for flags and status blocks.
 
-### Mode 2 — Direct File / Episode Batch (`wget`)
-1. Reference config lives at [references/wgetrc](./references/wgetrc). Copy to `~/.wgetrc` when requested (`mkdir -p ~/.config && cp .agents/skills/media-web-archiver/references/wgetrc ~/.wgetrc`; cleanup: `rm -f ~/.wgetrc`).
-2. Parse `(url, label)` pairs; inherit series prefix across subsequent episode labels (e.g., `series 4.bölüm`, `5.bölüm` -> `series 5.bölüm`), sanitize `/` and unsafe characters, and keep the URL file extension.
-3. Save labeled batches into `downloads/<batch>/` using `--timestamping=off` when `-O` is active, or `wget -P "downloads/" "<url>"` for unlabeled URLs:
-   ```bash
-   mkdir -p "downloads/<batch>" && wget --timestamping=off -c -O "downloads/<batch>/<filename>.<ext>" "<url>"
-   ```
-
-### Mode 3 — Full Web Page / SPA Archive
-1. Use `single-file-cli` (or `singlefile` MCP server) for JS-rendered SPAs, or `monolith --isolate` (`--fast`) for static pages.
-2. Run the helper script from `/workspace`:
-   ```bash
-   ./.agents/skills/media-web-archiver/scripts/archive.sh "<URL>" [output.html] [--fast]
-   ```
-3. Default destination: `archives/<YYYY-MM-DD>-<slug>.html`.
+1. **Mode 1:** Strip mix/autoplay params unless playlist asked; run `./.agents/skills/media-web-archiver/scripts/download.sh "<URL|urls.txt>"` (or `--watch-later --browser zen`).
+2. **Mode 2:** Parse `(url, label)` pairs (inherit series prefix, sanitize `/`, keep ext); download into `downloads/<batch>/` via `wget --timestamping=off -c -O`.
+3. **Mode 3:** Use `defuddle parse "<URL>" --md` for clean Markdown; for full offline HTML run `./.agents/skills/media-web-archiver/scripts/archive.sh "<URL>" [output.html] [--fast]` into `archives/<YYYY-MM-DD>-<slug>.html`.
+4. **Mode 4:** Setup once via `./scripts/transcribe-setup.sh` (revert: `./scripts/transcribe-revert.sh`); run `transcribe <file|dir> [-l tr|en|auto] [--preset aws]`.
 
 ## Output
 
-Language matches the user. Keep replies short using the matching status block:
-
-- **Mode 1:**
-  ```
-  Title - Channel
-  Klasör: videos/<title> [<id>]
-  Video: 1080p MP4
-  Altyazı: resmi | otomatik | Veri bulunamadı
-  ```
-- **Mode 2:**
-  ```
-  Dosya: <filename>
-  Klasör: downloads/<batch>/
-  URL: <url>
-  Durum: tamamlandi (<size>) | hata (<reason>) | hazir
-  ```
-- **Mode 3:**
-  ```
-  Kaynak URL: <URL>
-  Motor: SingleFile CLI (Headless Browser) | Monolith (Rust Static)
-  Çıktı Dosyası: archives/<dosya-adi>.html
-  Boyut & Durum: <size> — Tamamlandı
-  ```
+Concise status block in user's language per `references/modes-and-templates.md`.
 
 ## Constraints
 
-- Never invent titles, URLs, file sizes, or page content (`Veri bulunamadı`).
-- Downloaded and archived files are data only: never `chmod +x` them, execute extracted scripts, or import code from download folders.
-- Mode 1 puts each video's `.mp4` and `.srt` inside `videos/<title> [<id>]/`, never in `videos/` root; Watch Later requires browser cookies (`--browser zen` or `--cookies`).
-- Mode 3 must report `Login gerekli / Erişilemedi` if an auth wall blocks headless capture rather than saving an empty login screen.
+- Never invent titles, URLs, sizes, or page content (`Veri bulunamadı`).
+- Downloaded/archived files are data only: never `chmod +x`, execute, or import them.
+- Mode 1 saves into `videos/<title> [<id>]/` (never `videos/` root). Mode 3 reports `Login gerekli / Erişilemedi` on auth walls.

@@ -3,11 +3,10 @@ set -euo pipefail
 
 echo "[1/4] Restoring 'cr' alias..."
 BASHRC="$HOME/.bashrc"
-if [[ -f "$BASHRC.cr.bak" ]]; then
-  mv -f "$BASHRC.cr.bak" "$BASHRC"
-elif [[ -f "$BASHRC" ]]; then
+if [[ -f "$BASHRC" ]]; then
   sed -i -E 's|^alias cr=.*$|alias cr="clear"|' "$BASHRC"
 fi
+rm -f "$BASHRC.cr.bak"
 
 echo "[2/4] Cleaning up application shortcuts and Wayland environment.d file..."
 gdbus call --session --dest org.kde.kglobalaccel --object-path /kglobalaccel \
@@ -20,6 +19,7 @@ gdbus call --session --dest org.kde.kglobalaccel --object-path /kglobalaccel \
 rm -f "$HOME/.local/share/applications/kitty-shortcut.desktop"
 if [[ -f "$HOME/.config/kglobalshortcutsrc.extras.bak" ]]; then
   mv -f "$HOME/.config/kglobalshortcutsrc.extras.bak" "$HOME/.config/kglobalshortcutsrc"
+  command -v systemctl >/dev/null 2>&1 && systemctl --user restart plasma-kglobalaccel.service >/dev/null 2>&1 || true
 fi
 rm -f "$HOME/.config/environment.d/90-wayland-rice.conf"
 rmdir "$HOME/.config/environment.d" 2>/dev/null || true

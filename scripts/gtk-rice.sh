@@ -47,11 +47,53 @@ EOF
   if [[ -f "$DIR/settings.ini" && ! -f "$DIR/settings.ini.rice.bak" ]]; then
     cp -f "$DIR/settings.ini" "$DIR/settings.ini.rice.bak"
   fi
-  cat <<'EOF' > "$DIR/settings.ini"
-[Settings]
-gtk-application-prefer-dark-theme=1
-gtk-theme-name=adw-gtk3-dark
-EOF
+  python3 - "$DIR/settings.ini" <<'PY'
+import sys
+from pathlib import Path
+
+ini_path = Path(sys.argv[1])
+updates = {
+    "gtk-application-prefer-dark-theme": "1",
+    "gtk-theme-name": "adw-gtk3-dark",
+}
+lines = ini_path.read_text(encoding="utf-8").splitlines() if ini_path.exists() else []
+out = []
+seen = set()
+in_settings = False
+found_settings = False
+
+for line in lines:
+    stripped = line.strip()
+    if stripped.startswith("[") and stripped.endswith("]"):
+        if in_settings:
+            for k, v in updates.items():
+                if k not in seen:
+                    out.append(f"{k}={v}")
+                    seen.add(k)
+        in_settings = stripped == "[Settings]"
+        if in_settings:
+            found_settings = True
+        out.append(line)
+        continue
+    if in_settings and "=" in line and not stripped.startswith(("#", ";")):
+        key = line.split("=", 1)[0].strip()
+        if key in updates:
+            out.append(f"{key}={updates[key]}")
+            seen.add(key)
+            continue
+    out.append(line)
+
+if not found_settings:
+    if out and out[-1].strip():
+        out.append("")
+    out.append("[Settings]")
+if in_settings or not found_settings:
+    for k, v in updates.items():
+        if k not in seen:
+            out.append(f"{k}={v}")
+
+ini_path.write_text("\n".join(out) + "\n", encoding="utf-8")
+PY
 done
 
 echo "[4/4] Granting Flatpak apps GTK theme access..."

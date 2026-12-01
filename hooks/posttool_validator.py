@@ -28,8 +28,19 @@ from hook_common import (
 
 _SKILL_NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _DICT_FILENAMES = {"kelimeler.md", "vocabulary.md", "dictionary.md", "words.md"}
-_CARGO_VERIFY_RE = re.compile(r"\bcargo\s+(?:check|test|clippy|build)\b")
+_CARGO_VERIFY_RE = re.compile(
+    r"(?:^|[;&|\n])\s*(?:(?:sudo|env|CARGO_TARGET_DIR=\S+)\s+)*cargo\s+(?:check|test|clippy|build)\b"
+)
 _ZEN_MANIFEST_RE = re.compile(r"/projects/zen-[^/]+/manifest\.json$")
+
+
+def _find_cargo_root(path: Path) -> Path | None:
+    """Return nearest ancestor directory containing Cargo.toml, or None."""
+    cur = path if path.is_dir() else path.parent
+    for cand in (cur, *cur.parents):
+        if (cand / "Cargo.toml").is_file():
+            return cand.resolve()
+    return None
 
 
 def _resolve_path(raw_path: str, cwd: str | None) -> Path:
@@ -112,11 +123,9 @@ def _validate_json_file(path: Path) -> list[str]:
     except json.JSONDecodeError as exc:
         return [f"Invalid JSON ({exc.msg} at line {exc.lineno}, col {exc.colno})."]
     if _ZEN_MANIFEST_RE.search(path.as_posix()):
-        gecko_id = (
-            data.get("browser_specific_settings", {}).get("gecko", {}).get("id")
-            if isinstance(data, dict)
-            else None
-        )
+        bss = data.get("browser_specific_settings") if isinstance(data, dict) else None
+        gecko = bss.get("gecko") if isinstance(bss, dict) else None
+        gecko_id = gecko.get("id") if isinstance(gecko, dict) else None
         if not isinstance(gecko_id, str) or not gecko_id.strip():
             return ["Zen WebExtension manifest.json must preserve non-empty `browser_specific_settings.gecko.id`."]
     return []
@@ -124,13 +133,16 @@ def _validate_json_file(path: Path) -> list[str]:
 
 def _validate_shell_file(path: Path) -> list[str]:
     """Syntax-check Bash scripts via `bash -n` without executing them."""
-    res = subprocess.run(
-        ["bash", "-n", str(path)],
-        text=True,
-        capture_output=True,
-        timeout=2,
-        check=False,
-    )
+    try:
+        res = subprocess.run(
+            ["bash", "-n", str(path)],
+            text=True,
+            capture_output=True,
+            timeout=2,
+            check=False,
+        )
+    except (subprocess.TimeoutExpired, OSError) as exc:
+        return [f"Shell syntax check failed: {exc}"]
     if res.returncode != 0:
         detail = (res.stderr or res.stdout or "bash -n failed").strip().splitlines()[-1]
         return [f"Shell syntax error: {detail}"]
@@ -152,13 +164,16 @@ def _validate_vocabulary_file(path: Path) -> list[str]:
     script = Path(__file__).resolve().parent.parent / ".agents" / "skills" / "vocabulary" / "scripts" / "validate_dict.py"
     if not script.exists():
         return []
-    res = subprocess.run(
-        ["python3", str(script), str(path)],
-        text=True,
-        capture_output=True,
-        timeout=3,
-        check=False,
-    )
+    try:
+        res = subprocess.run(
+            ["python3", str(script), str(path)],
+            text=True,
+            capture_output=True,
+            timeout=3,
+            check=False,
+        )
+    except (subprocess.TimeoutExpired, OSError) as exc:
+        return [f"Dictionary validation failed: {exc}"]
     if res.returncode != 0:
         detail = (res.stderr or res.stdout or "validate_dict.py failed").strip().splitlines()[-1]
         return [f"Dictionary validation failed: {detail}"]
@@ -211,19 +226,37 @@ def process_posttool_payload(payload: dict[str, Any], state_dir: str | Path = "/
             return
         target = _resolve_path(raw_path, payload.get("cwd"))
         _sync_workspace_ownership(target)
-        key = str(target)
+        key = str(target.resolve())
         errors, needs_cargo = validate_edited_file(target)
+        surfaced = state.setdefault("surfaced_errors", {})
         if errors:
             state["errors"][key] = errors
+            surfaced.pop(key, None)
         else:
             state["errors"].pop(key, None)
+            surfaced.pop(key, None)
         if needs_cargo and key not in state["pending_cargo"]:
             state["pending_cargo"].append(key)
         save_state(state_path, state)
     elif tool_name == "run_command":
         cmd = extract_command_line(args)
         if _CARGO_VERIFY_RE.search(cmd) and state["pending_cargo"]:
-            state["pending_cargo"] = []
+            verified_root: Path | None = None
+            mp_m = re.search(r"--manifest-path(?:=|\s+)([^\s;&|]+)", cmd)
+            if mp_m:
+                verified_root = _find_cargo_root(_resolve_path(mp_m.group(1), payload.get("cwd")))
+            elif payload.get("cwd"):
+                verified_root = _find_cargo_root(Path(str(payload["cwd"])))
+
+            if verified_root is not None:
+                remaining = [
+                    p
+                    for p in state["pending_cargo"]
+                    if _find_cargo_root(Path(p)) != verified_root
+                ]
+                state["pending_cargo"] = remaining
+            else:
+                state["pending_cargo"] = []
             save_state(state_path, state)
 
 

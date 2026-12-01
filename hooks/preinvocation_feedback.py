@@ -14,15 +14,19 @@ def build_preinvocation_response(payload: dict[str, Any], state_dir: str | Path 
     state_path = state_file_for(payload, state_dir)
     state = load_state(state_path)
     errors = state.get("errors") or {}
-    if not errors:
+    surfaced = state.get("surfaced_errors") or {}
+    pending = {k: v for k, v in errors.items() if surfaced.get(k) != v}
+    if not pending:
         return {}
 
     lines = ["[PostToolUse Validator] Son dosya düzenlemelerinde doğrulama hatası tespit edildi:"]
-    for file_path, errs in errors.items():
+    for file_path, errs in pending.items():
         for err in errs:
             lines.append(f"- {file_path}: {err}")
 
-    state["errors"] = {}
+    for file_path, errs in pending.items():
+        surfaced[file_path] = errs
+    state["surfaced_errors"] = surfaced
     save_state(state_path, state)
     return {"injectSteps": [{"systemMessage": {"systemMessage": "\n".join(lines)}}]}
 

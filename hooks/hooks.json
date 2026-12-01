@@ -49,5 +49,26 @@
         "timeout": 5
       }
     ]
+  },
+  "friction-telemetry": {
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./friction_logger.py",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python3 ./friction_logger.py",
+        "timeout": 3
+      }
+    ]
   }
 }

@@ -21,7 +21,8 @@ run_step "$DIR/cli-revert.sh"
 run_step "$DIR/fastfetch-revert.sh"
 run_step "$DIR/terminal-revert.sh"
 
-echo "=== [3/5] Reverting GTK, Zen Browser, Zed & Obsidian ==="
+echo "=== [3/5] Reverting GTK, Zen Browser, Zed, Obsidian & Gaming ==="
+run_step "$DIR/gaming-revert.sh"
 run_step "$DIR/obsidian-revert.sh"
 run_step "$DIR/zed-revert.sh"
 run_step "$DIR/zen-revert.sh"
@@ -44,6 +45,9 @@ run_step "$DIR/settings-clean-revert.sh"
 run_step "$DIR/ergonomics-revert.sh"
 run_step "$DIR/windows-revert.sh"
 command -v plasma-apply-colorscheme >/dev/null 2>&1 && plasma-apply-colorscheme BreezeDark >/dev/null 2>&1 || true
+for t in TokyoNight RosePine CatppuccinMocha GruvboxDark Nord Kanagawa; do
+  rm -f "$HOME/.local/share/color-schemes/$t.colors"
+done
 run_step "$DIR/kde-hyprland-revert.sh"
 
 echo ""

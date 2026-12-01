@@ -13,6 +13,7 @@ WORKSPACE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DO_PUSH=0
 TARGET_DIR="/tmp/DotfilesAndSkills"
 
+TARGET_SET=0
 for arg in "$@"; do
   case "$arg" in
     --push) DO_PUSH=1 ;;
@@ -20,12 +21,30 @@ for arg in "$@"; do
       sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
-    *) TARGET_DIR="$arg" ;;
+    -*)
+      echo "Error: Unknown option: $arg" >&2
+      exit 2
+      ;;
+    *)
+      if [[ "$TARGET_SET" -eq 1 ]]; then
+        echo "Error: Multiple target directories specified: $arg" >&2
+        exit 2
+      fi
+      TARGET_DIR="$arg"
+      TARGET_SET=1
+      ;;
   esac
 done
 
 if [[ ! -d "$TARGET_DIR/.git" ]]; then
-  rm -rf "$TARGET_DIR"
+  if [[ -e "$TARGET_DIR" ]]; then
+    if [[ "$TARGET_DIR" == "/tmp/DotfilesAndSkills" ]]; then
+      rm -rf "$TARGET_DIR"
+    else
+      echo "Error: Target path exists and is not a git repo (refusing rm -rf): $TARGET_DIR" >&2
+      exit 1
+    fi
+  fi
   git clone "$REPO_URL" "$TARGET_DIR"
 else
   git -C "$TARGET_DIR" pull --ff-only
@@ -44,6 +63,24 @@ repo = Path(sys.argv[2])
 
 # 1. .bashrc
 shutil.copy2(ws / "configs" / "bashrc", repo / ".bashrc")
+
+# 1b. Refresh KDE shortcuts snapshot into workspace/configs/kde/shortcuts/
+kde_shortcuts = ws / "configs" / "kde" / "shortcuts"
+kde_apps = kde_shortcuts / "applications"
+kglobal_src = Path.home() / ".config" / "kglobalshortcutsrc"
+if kglobal_src.is_file():
+    kde_shortcuts.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(kglobal_src, kde_shortcuts / "kglobalshortcutsrc")
+
+local_apps = Path.home() / ".local" / "share" / "applications"
+local_net_desktops = sorted(local_apps.glob("net.local.*.desktop")) if local_apps.is_dir() else []
+if kde_apps.is_dir():
+    for stale in kde_apps.glob("net.local.*.desktop"):
+        stale.unlink()
+if local_net_desktops:
+    kde_apps.mkdir(parents=True, exist_ok=True)
+    for src in local_net_desktops:
+        shutil.copy2(src, kde_apps / src.name)
 
 # 2. configs/ (excluding stale/personal/cache files)
 cfg_src = ws / "configs"
@@ -118,9 +155,6 @@ exclude_scripts = hook_files | {
     "build_motivation_letter.py",
     "update_cv.py",
     "hide-opportunity.py",
-    "autoclicker.sh",
-    "gemini_decision.py",
-    "gemini-decision-setup.sh",
 }
 for p in sorted((ws / "scripts").iterdir()):
     if not p.is_file():
@@ -129,23 +163,23 @@ for p in sorted((ws / "scripts").iterdir()):
         continue
     shutil.copy2(p, scripts_dst / p.name)
 
-# 6. Hygiene & validation checks
-subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
-tracked = subprocess.check_output(
-    ["git", "-C", str(repo), "ls-files"], text=True
-).splitlines()
-
+# 6. Hygiene & validation checks (before git add -A)
 secret_pat = re.compile(
-    r"(?i)(sk-[a-z0-9]{20,}|ghp_[a-z0-9]{20,}|gho_[a-z0-9]{20,}|"
+    r"(?i)(sk-[a-z0-9_-]{20,}|gh[pousr]_[a-z0-9_]{20,}|github_pat_[a-z0-9_]{20,}|"
     r"AIza[0-9A-Za-z_-]{30,}|AKIA[0-9A-Z]{16}|xox[baprs]-[0-9a-zA-Z-]{10,}|"
-    r"BEGIN (RSA|OPENSSH|EC|PGP) PRIVATE KEY)"
+    r"BEGIN(?: [A-Z0-9]+)* PRIVATE KEY)"
 )
 secret_hits = []
 json_errors = []
 forbidden = ("login-photo.jpg", "hidden-opportunities.txt", "keys.env", "__pycache__", ".pyc")
-forbidden_hits = [r for r in tracked if any(f in r for f in forbidden)]
+all_files = [
+    p.relative_to(repo).as_posix()
+    for p in sorted(repo.rglob("*"))
+    if p.is_file() and ".git" not in p.relative_to(repo).parts
+]
+forbidden_hits = [r for r in all_files if any(f in r for f in forbidden)]
 
-for rel in tracked:
+for rel in all_files:
     p = repo / rel
     if p.suffix in {".svg", ".png", ".jpg"}:
         continue
@@ -168,6 +202,10 @@ if secret_hits or json_errors or forbidden_hits:
         print("  Forbidden files:", forbidden_hits, file=sys.stderr)
     sys.exit(1)
 
+subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
+tracked = subprocess.check_output(
+    ["git", "-C", str(repo), "ls-files"], text=True
+).splitlines()
 print(f"[OK] Synced {len(tracked)} files cleanly (0 secrets, 0 JSON errors).")
 PY
 

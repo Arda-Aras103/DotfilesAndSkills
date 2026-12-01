@@ -1,30 +1,34 @@
 ---
 name: academic-notes
-description: Turns arXiv research papers, PDFs, and course or lecture transcripts into structured Markdown study notes or optional 5-level TextFold progressive digests. Extracts paper problem, architecture, benchmarks, and engineering takeaways, or merges lecture transcripts under topic headings. Triggers include arxiv, paper ozetle, makale incele, research paper, arxiv.org link, paper digest, kurs not, obsidian not, lecture paste, ozetler misin, textfold, 5 seviye, katmanli ozet.
+description: Turns arXiv papers, PDFs, transcripts, and Markdown notes into Obsidian notes, .base views, .canvas maps, TextFold digests, or Summary + Cheat Sheet + Infographic packs with NotebookLM sync. Triggers include arxiv, paper ozetle, makale incele, kurs not, obsidian not, base view, canvas, lecture paste, ozetler misin, textfold, cheat sheet, infografik, calisma paketi, transkript ozet, notebooklm sync.
 user-invocable: true
 metadata:
   type: workflow
-  version: "1.3"
+  version: "1.6"
 ---
 
-# Academic Notes
+# Academic Notes & Obsidian Vault
+
+Builds structured study notes, papers, study packs, native `.base` views, and `.canvas` maps in plugin-free `notes/`, with optional NotebookLM Google Docs sync.
 
 ## Modes
-- **Mode 1 (Paper Digest):** `arxiv.org` URL, DOI, title, or PDF -> structured card or TextFold (`textfold`, `5 seviye`, `katmanlı özet`).
-- **Mode 2 (Course Notes):** Lecture/course transcript -> technical topic page (`kurs not`, `obsidian not`, `özetler misin`).
+
+- **Mode 1 — Paper Digest:** `arxiv.org`/DOI/title/PDF → 4-section card or 5-level TextFold.
+- **Mode 2 — Course Notes & Vault Views:** Transcripts (including `media-web-archiver` Mode 4 `transcribe`) → `notes/10-courses/<course>/<topic>.md`, `.base` views, or `.canvas` maps.
+- **Mode 3 — Study Pack:** Transcripts/`.md` notes → Summary + Cheat Sheet + Mermaid/HTML Infographic.
 
 ## Workflow
-### Mode 1 — Research Paper
-1. Extract Title, Authors, Year, Category, arXiv URL, Code/Model repo (`Veri bulunamadı` if missing). For JS-rendered pages, fall back to `singlefile` MCP or `./.agents/skills/media-web-archiver/scripts/archive.sh "<URL>"`.
-2. Summarize Problem (1–2 sentences), Method/Architecture, Benchmarks (datasets + margins), Limitations & Takeaway.
-3. Save to `notes/20-engineering/papers/<slug>.md` (if requested or maintaining vault) with YAML (`type: paper`, `domain`, `year`, `status`, `arxiv`, `code`, `updated`).
 
-### Mode 2 — Course & Lecture
-1. Strip timestamps (`00:14`), fillers (`um`, `yani`, `şey`), bios, emails, and marketing blurbs.
-2. **One topic = one page (`notes/10-courses/<course>/<topic>.md`):** Merge under `##` headings instead of duplicating; demos -> `## DEMO — …`; recaps -> `## Course Summary` on `INDEX.md`.
-3. Style: YAML (`type: lecture`, `course`, `week`, `status`, `updated`), `#` title, nested `-` bullets, `###`, Mermaid, code/JSON, relative Markdown links (`[Topic](./topic.md)`), no empty stubs.
+Read `references/obsidian-vault-guide.md` for Obsidian syntax, `.base` (`note.` prefix, Duration `.days`), `.canvas` JSON rules, and NotebookLM Drive sync.
+
+1. **Extract:** Web pages use `defuddle parse "<URL>" --md` → empty SPA: `browser` subagent / `archive.sh`. Strip timestamps/fillers, keeping all technical facts.
+2. **Mode 1:** Save to `notes/20-engineering/papers/<slug>.md` with YAML (`type: paper`, `domain`, `year`, `status`, `arxiv`, `code`, `updated`).
+3. **Mode 2:** One topic = one page (`notes/10-courses/<course>/<topic>.md`); merge under `##`; YAML (`type: lecture`, `course`, `week`, `status`, `updated`); use relative links `[Topic](./topic.md)` (wikilinks only if asked).
+4. **Mode 3:** Emit aligned **Özet**, **Cheat Sheet** (tables/formulas/edge cases), and **İnfografik** (Mermaid default; Tokyo Night HTML/SVG on request).
+5. **NotebookLM Sync:** Follow `references/obsidian-vault-guide.md` §4 (`gdrive` + `gdocs mutate import-md --update`).
 
 ## Output & Constraints
-- **Mode 1:** 4 sections in user's language (English technical terms): `1. Problem Tanımı`, `2. Önerilen Yöntem & Mimari`, `3. Deneysel Sonuçlar & Benchmark`, `4. Sınırlılıklar & Pratik Çıkarım`. TextFold: `1. Map` -> `2. Takeaway` -> `3. Key` -> `4. Brief` -> `5. Full`.
-- **Mode 2:** Write body to `notes/10-courses/...`; reply in one line with file and heading.
-- Never invent metrics, margins, lecture facts, or code links (`Veri bulunamadı` if absent). One paper = one card; one topic = one page.
+
+- **Mode 1:** `1. Problem Tanımı`, `2. Önerilen Yöntem & Mimari`, `3. Deneysel Sonuçlar & Benchmark`, `4. Sınırlılıklar & Pratik Çıkarım` (TextFold: `Map` → `Takeaway` → `Key` → `Brief` → `Full`).
+- **Mode 2/3:** Write to `notes/...`; reply with clickable `file://` (and Doc) links.
+- Never invent metrics, facts, or code links (`Veri bulunamadı`). One paper = one card; one topic = one page.

@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, TextIO
 
-DEFAULT_WORKSPACE_ROOT = Path("/workspace")
+DEFAULT_WORKSPACE_ROOT = Path(__file__).resolve().parent.parent
 ALLOWED_AGENTS = ("build", "explore", "plan")
 DEFAULT_TIMEOUT_SEC = 120
 MAX_TIMEOUT_SEC = 600
@@ -117,7 +117,11 @@ def resolve_workdir(
 ) -> Path:
     """Resolve and validate working directory inside allowed_root."""
     root_resolved = allowed_root.resolve()
-    target = root_resolved if not raw_dir else Path(raw_dir).expanduser().resolve()
+    if not raw_dir:
+        target = root_resolved
+    else:
+        cand = Path(raw_dir).expanduser()
+        target = (cand if cand.is_absolute() else (root_resolved / cand)).resolve()
 
     try:
         target.relative_to(root_resolved)
@@ -139,6 +143,8 @@ def resolve_attach_files(
     """Validate optional file attachments inside allowed_root and non-sensitive."""
     if not files:
         return []
+    if not isinstance(files, (list, tuple)) or not all(isinstance(item, str) for item in files):
+        raise ValueError("files must be a list of file path strings")
 
     root_resolved = allowed_root.resolve()
     resolved_files: list[Path] = []
@@ -405,7 +411,7 @@ def run_opencode_task(
         ]
         for file_path in attached:
             cmd.extend(["--file", str(file_path)])
-        cmd.append(clean_prompt)
+        cmd.extend(["--", clean_prompt])
 
         try:
             proc = exec_fn(cmd, resolved_dir, timeout)
@@ -435,7 +441,7 @@ def run_opencode_task(
                 "response_text": parsed["response_text"],
                 "error": err_detail,
             }
-            if parsed["error"] and is_transient_limit_error(parsed, partial_err, 1):
+            if is_transient_limit_error(parsed, partial_err, 1):
                 continue
             return last_result
 
@@ -504,7 +510,12 @@ def list_opencode_models(
         return {"ok": False, "models": [], "error": "opencode binary not found on PATH"}
 
     exec_fn = runner or _default_subprocess_runner
-    proc = exec_fn([bin_path, "--standalone", "models"], Path.cwd(), timeout_sec)
+    try:
+        proc = exec_fn([bin_path, "--standalone", "models"], Path.cwd(), timeout_sec)
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "models": [], "error": f"opencode models timed out after {timeout_sec}s"}
+    except OSError as exc:
+        return {"ok": False, "models": [], "error": f"opencode models failed: {exc}"}
     if proc.returncode != 0:
         return {"ok": False, "models": [], "error": proc.stderr.strip() or f"exit {proc.returncode}"}
 

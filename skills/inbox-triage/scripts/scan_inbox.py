@@ -28,18 +28,26 @@ def _scan_screenshots(root: Path) -> list[dict[str, Any]]:
 
 
 def _scan_video_dirs(root: Path) -> list[dict[str, Any]]:
-    """List immediate subdirectories containing video or subtitle downloads."""
+    """List video or subtitle download directories under workspace root and videos/."""
     dirs: list[dict[str, Any]] = []
+    candidates: list[tuple[Path, str]] = []
     for child in sorted(root.iterdir()):
-        if not child.is_dir() or child.name.startswith("."):
+        if not child.is_dir() or child.name.startswith(".") or child.name == "videos":
             continue
+        candidates.append((child, child.name))
+    videos_dir = root / "videos"
+    if videos_dir.is_dir():
+        for child in sorted(videos_dir.iterdir()):
+            if child.is_dir() and not child.name.startswith("."):
+                candidates.append((child, f"videos/{child.name}"))
+    for child, display_name in candidates:
         files = [f for f in child.iterdir() if f.is_file()]
         media_files = [f for f in files if f.suffix.lower() in MEDIA_EXTS]
         if not media_files:
             continue
         srts = sorted(f.name for f in files if f.suffix.lower() == ".srt")
         total_mb = round(sum(f.stat().st_size for f in files) / (1024 * 1024), 1)
-        dirs.append({"dir": child.name, "total_mb": total_mb, "srts": srts, "file_count": len(files)})
+        dirs.append({"dir": display_name, "total_mb": total_mb, "srts": srts, "file_count": len(files)})
     return dirs
 
 
@@ -55,9 +63,9 @@ def _scan_inbox(root: Path) -> dict[str, Any]:
 
 
 def _check_mirrors(root: Path) -> list[dict[str, str]]:
-    """Verify hash parity between reports/*.md and notes/workspace-reports/*.md."""
+    """Verify hash parity between reports/*.md and notes/30-reports/*.md."""
     reports_dir = root / "reports"
-    mirror_dir = root / "notes" / "workspace-reports"
+    mirror_dir = root / "notes" / "30-reports"
     if not reports_dir.is_dir() or not mirror_dir.is_dir():
         return []
     results: list[dict[str, str]] = []
@@ -107,7 +115,8 @@ def _print_text(report: dict[str, Any]) -> None:
 def main() -> int:
     """CLI entrypoint."""
     parser = argparse.ArgumentParser(description="Scan workspace for triage targets.")
-    parser.add_argument("root", nargs="?", default="/workspace", help="Workspace root path")
+    default_root = str(Path(__file__).resolve().parents[4])
+    parser.add_argument("root", nargs="?", default=default_root, help="Workspace root path")
     parser.add_argument("--json", action="store_true", help="Emit JSON output")
     args = parser.parse_args()
 

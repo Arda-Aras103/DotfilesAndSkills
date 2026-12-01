@@ -867,7 +867,11 @@ if [[ "$LOCK_ONLY" -eq 1 ]]; then
   echo "Revert cleanly at any time with:"
   echo "  bash $SCRIPT_DIR/sddm-cyber-revert.sh --lock-only"
 else
-  echo "Installed cyber-wireframe SDDM theme & Cyber-Portrait Win+L lock screen."
+  if [[ "$WITH_LOCK" -eq 1 ]]; then
+    echo "Installed cyber-wireframe SDDM theme & Cyber-Portrait Win+L lock screen."
+  else
+    echo "Installed cyber-wireframe SDDM theme (Win+L lock screen skipped; pass --with-lock to configure it)."
+  fi
   if [[ -n "$GREETER_BIN" ]]; then
     echo "Preview SDDM login safely without logging out:"
     echo "  $GREETER_BIN --test-mode --theme $THEME_DST"

@@ -4,8 +4,10 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -66,7 +68,7 @@ def state_file_for(payload: dict[str, Any], base_dir: str | Path = "/tmp") -> Pa
 
 def load_state(state_path: Path) -> dict[str, Any]:
     """Load persisted hook state safely, returning an empty structure if absent/corrupt."""
-    default: dict[str, Any] = {"errors": {}, "pending_cargo": []}
+    default: dict[str, Any] = {"errors": {}, "surfaced_errors": {}, "pending_cargo": []}
     if not state_path.exists():
         return default
     try:
@@ -74,9 +76,11 @@ def load_state(state_path: Path) -> dict[str, Any]:
         if not isinstance(data, dict):
             return default
         errors = data.get("errors")
+        surfaced = data.get("surfaced_errors")
         pending = data.get("pending_cargo")
         return {
             "errors": errors if isinstance(errors, dict) else {},
+            "surfaced_errors": surfaced if isinstance(surfaced, dict) else {},
             "pending_cargo": pending if isinstance(pending, list) else [],
         }
     except Exception:
@@ -84,8 +88,9 @@ def load_state(state_path: Path) -> dict[str, Any]:
 
 
 def save_state(state_path: Path, state: dict[str, Any]) -> None:
-    """Persist hook state or remove the file when completely clean."""
+    """Persist hook state atomically or remove the file when completely clean."""
     errors = state.get("errors") or {}
+    surfaced = state.get("surfaced_errors") or {}
     pending = state.get("pending_cargo") or []
     if not errors and not pending:
         try:
@@ -94,7 +99,18 @@ def save_state(state_path: Path, state: dict[str, Any]) -> None:
             pass
         return
     state_path.parent.mkdir(parents=True, exist_ok=True)
-    state_path.write_text(
-        json.dumps({"errors": errors, "pending_cargo": pending}, ensure_ascii=False),
-        encoding="utf-8",
-    )
+    tmp = state_path.with_name(f".{state_path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    try:
+        tmp.write_text(
+            json.dumps(
+                {"errors": errors, "surfaced_errors": surfaced, "pending_cargo": pending},
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+        os.replace(tmp, state_path)
+    finally:
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass

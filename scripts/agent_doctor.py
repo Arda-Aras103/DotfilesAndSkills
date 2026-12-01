@@ -7,7 +7,10 @@ import argparse
 import ast
 import json
 import re
+import shlex
+import subprocess
 import sys
+import unicodedata
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -145,8 +148,10 @@ def _scan_text_security(
     in_code_fence = False
     for idx, line in enumerate(text.splitlines(), start=1):
         stripped = line.lstrip()
-        if is_markdown and stripped.startswith("```"):
-            in_code_fence = not in_code_fence
+        if is_markdown and stripped.startswith(("```", "~~~")):
+            delim = "```" if stripped.startswith("```") else "~~~"
+            if delim not in stripped[len(delim) :]:
+                in_code_fence = not in_code_fence
 
         zw = _ZERO_WIDTH_RE.search(line)
         if zw:
@@ -158,9 +163,10 @@ def _scan_text_security(
                 findings.append(Finding(component, "CRITICAL", f"prompt_injection:{rule_name}", idx, f"Potential prompt injection phrase ({rule_name})."))
 
         for rule_name, pattern in _UNSAFE_SHELL_PATTERNS:
-            m = pattern.search(line)
-            if m and not (is_markdown and _is_negated_prose(line, m.start(), in_code_fence)):
-                findings.append(Finding(component, "CRITICAL", f"unsafe_shell:{rule_name}", idx, f"Unsafe shell pattern ({rule_name})."))
+            for m in pattern.finditer(line):
+                if not (is_markdown and _is_negated_prose(line, m.start(), in_code_fence)):
+                    findings.append(Finding(component, "CRITICAL", f"unsafe_shell:{rule_name}", idx, f"Unsafe shell pattern ({rule_name})."))
+                    break
 
         for rule_name, pattern in _SECRET_PATTERNS:
             for m in pattern.finditer(line):
@@ -185,6 +191,119 @@ def _score_findings(findings: list[Finding]) -> tuple[int, str]:
     if score < 100:
         return score, "WARN"
     return score, "PASS"
+
+
+def _extract_hook_script_path(command: str, hooks_dir: Path) -> Path | None:
+    """Resolve local script path referenced by a hooks.json command, or None if not a local script."""
+    try:
+        tokens = shlex.split(command)
+    except ValueError:
+        tokens = command.split()
+    if not tokens:
+        return None
+    interpreters = {"python", "python3", "bash", "sh", "zsh", "node", "env"}
+    idx = 0
+    while idx < len(tokens):
+        tok = tokens[idx]
+        if tok == "env" or ("=" in tok and not tok.startswith(("./", "../", "/"))):
+            idx += 1
+            continue
+        if Path(tok).name in interpreters:
+            idx += 1
+            while idx < len(tokens) and tokens[idx].startswith("-"):
+                idx += 1
+            if idx < len(tokens):
+                cand = tokens[idx]
+                p = Path(cand).expanduser()
+                return p if p.is_absolute() else (hooks_dir / p)
+            return None
+        if "/" in tok or tok.endswith((".py", ".sh")):
+            p = Path(tok).expanduser()
+            return p if p.is_absolute() else (hooks_dir / p)
+        return None
+    return None
+
+
+def _audit_hooks_targets(hooks_path: Path) -> list[Finding]:
+    """Verify enabled hooks.json handlers point to existing, syntactically valid scripts."""
+    try:
+        data = json.loads(hooks_path.read_text(encoding="utf-8", errors="replace"))
+    except json.JSONDecodeError:
+        return []
+    if not isinstance(data, dict):
+        return []
+
+    findings: list[Finding] = []
+    hooks_dir = hooks_path.parent
+    seen_targets: set[Path] = set()
+
+    for hook_name, spec in data.items():
+        if not isinstance(spec, dict) or spec.get("enabled") is False:
+            continue
+        for event_name, entries in spec.items():
+            if event_name == "enabled" or not isinstance(entries, list):
+                continue
+            handlers: list[dict[str, Any]] = []
+            for item in entries:
+                if not isinstance(item, dict):
+                    continue
+                if isinstance(item.get("hooks"), list):
+                    handlers.extend(h for h in item["hooks"] if isinstance(h, dict))
+                elif "command" in item:
+                    handlers.append(item)
+
+            for handler in handlers:
+                cmd = str(handler.get("command") or "").strip()
+                if not cmd:
+                    continue
+                script_path = _extract_hook_script_path(cmd, hooks_dir)
+                if script_path is None:
+                    continue
+                resolved = script_path.resolve()
+                if resolved in seen_targets:
+                    continue
+                seen_targets.add(resolved)
+                if not resolved.is_file():
+                    findings.append(
+                        Finding(
+                            "hooks.json",
+                            "CRITICAL",
+                            "missing_hook_script",
+                            1,
+                            f"Hook '{hook_name}' ({event_name}) references missing script: {cmd}",
+                        )
+                    )
+                    continue
+                if resolved.suffix == ".py":
+                    try:
+                        compile(resolved.read_text(encoding="utf-8", errors="replace"), str(resolved), "exec")
+                    except SyntaxError as exc:
+                        findings.append(
+                            Finding(
+                                "hooks.json",
+                                "CRITICAL",
+                                "hook_syntax_error",
+                                exc.lineno or 1,
+                                f"Hook script {resolved.name} has Python SyntaxError: {exc.msg}",
+                            )
+                        )
+                elif resolved.suffix == ".sh":
+                    try:
+                        res = subprocess.run(["bash", "-n", str(resolved)], text=True, capture_output=True, timeout=2, check=False)
+                        if res.returncode != 0:
+                            detail = (res.stderr or res.stdout or "bash -n failed").strip().splitlines()[-1]
+                            findings.append(
+                                Finding(
+                                    "hooks.json",
+                                    "CRITICAL",
+                                    "hook_syntax_error",
+                                    1,
+                                    f"Hook script {resolved.name} has shell syntax error: {detail}",
+                                )
+                            )
+                    except (subprocess.TimeoutExpired, OSError) as exc:
+                        findings.append(Finding("hooks.json", "WARN", "hook_syntax_check_failed", 1, str(exc)))
+    return findings
 
 
 def _audit_json_artifact(component: str, path: Path) -> list[Finding]:
@@ -218,6 +337,7 @@ def run_audit_security(root: Path, mcp_config: Path | None = None) -> dict[str, 
     hooks_path = root / ".agents" / "hooks.json"
     if hooks_path.is_file():
         findings = _audit_json_artifact("hooks.json", hooks_path)
+        findings.extend(_audit_hooks_targets(hooks_path))
         score, status = _score_findings(findings)
         components.append({"component": "hooks.json", "path": str(hooks_path), "score": score, "status": status, "findings": [asdict(f) for f in findings]})
         all_findings.extend(findings)
@@ -272,7 +392,7 @@ def _extract_skill_triggers(text: str) -> list[str]:
             tm = re.search(r"triggers include\s+(.+)$", desc, re.I)
             if not tm:
                 return []
-            raw_list = tm.group(1).split(".")[0]
+            raw_list = re.split(r"\.(?:\s+|$)", tm.group(1), maxsplit=1)[0]
             return [item.strip().lower() for item in raw_list.split(",") if item.strip()]
     return []
 
@@ -347,16 +467,18 @@ def _analyze_transcript_file(transcript_path: Path) -> dict[str, Any]:
                         seen_reads.pop(k, None)
                 elif name == "run_command":
                     arg_summary = str(_unwrap_arg(args.get("CommandLine") or args.get("command") or "")).strip()
-                    if step.get("status") == "ERROR" and arg_summary:
-                        failed_cmd_counts[arg_summary] += 1
-                        arg_summary = ""
+                    if step.get("status") == "ERROR":
+                        if arg_summary:
+                            failed_cmd_counts[arg_summary] += 1
+                        continue
                 pending_calls.append((name, arg_summary))
 
+        had_tool_calls = isinstance(tool_calls, list) and len(tool_calls) > 0
         content = step.get("content")
         stype = str(step.get("type", ""))
         source = str(step.get("source", ""))
         is_tool_output = stype in {"GENERIC", "TOOL_RESULT"} or (source not in {"USER_EXPLICIT", "SYSTEM_SDK", "SYSTEM"} and stype != "PLANNER_RESPONSE")
-        if isinstance(content, str) and is_tool_output:
+        if isinstance(content, str) and is_tool_output and not had_tool_calls:
             byte_len = len(content.encode("utf-8"))
             if "content" in (step.get("truncated_fields") or []):
                 tm = re.search(r"<truncated (\d+) bytes>", content)
@@ -405,6 +527,54 @@ def _discover_recent_transcripts(brain_dir: Path, limit: int = 5) -> list[Path]:
             candidates.append(compact)
     candidates.sort(key=lambda p: p.stat().st_mtime, reverse=True)
     return candidates[:limit]
+
+
+def _normalize_trigger(raw: str) -> str:
+    """Fold Turkish/Unicode diacritics and whitespace for fuzzy trigger collision checks."""
+    tr_folded = raw.lower().replace("ı", "i")
+    decomposed = unicodedata.normalize("NFKD", tr_folded)
+    ascii_only = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    return re.sub(r"\s+", " ", ascii_only).strip()
+
+
+def _find_overlapping_triggers(trigger_owners: dict[str, list[str]]) -> list[dict[str, Any]]:
+    """Detect cross-skill normalized-exact or word-boundary substring trigger overlaps."""
+    norm_entries: list[tuple[str, str, list[str]]] = [
+        (raw, _normalize_trigger(raw), owners)
+        for raw, owners in sorted(trigger_owners.items())
+    ]
+    overlaps: list[dict[str, Any]] = []
+    seen: set[tuple[str, str, str, str]] = set()
+
+    for i, (raw_a, norm_a, owners_a) in enumerate(norm_entries):
+        if len(norm_a) < 5:
+            continue
+        pat_a = re.compile(rf"(?<!\w){re.escape(norm_a)}(?!\w)")
+        for j, (raw_b, norm_b, owners_b) in enumerate(norm_entries):
+            if i == j or len(norm_b) < len(norm_a):
+                continue
+            if norm_a == norm_b and raw_a == raw_b:
+                continue
+            if norm_a != norm_b and (len(norm_a) < 6 or not pat_a.search(norm_b)):
+                continue
+            for oa in owners_a:
+                for ob in owners_b:
+                    if oa == ob:
+                        continue
+                    pair_key = (min(oa, ob), max(oa, ob), min(norm_a, norm_b), max(norm_a, norm_b))
+                    if pair_key in seen:
+                        continue
+                    seen.add(pair_key)
+                    overlaps.append(
+                        {
+                            "trigger_a": raw_a,
+                            "skill_a": oa,
+                            "trigger_b": raw_b,
+                            "skill_b": ob,
+                            "kind": "diacritic_exact" if norm_a == norm_b else "substring",
+                        }
+                    )
+    return overlaps
 
 
 def run_audit_tokens(
@@ -462,13 +632,17 @@ def run_audit_tokens(
         )
 
     duplicate_triggers = {trig: owners for trig, owners in sorted(trigger_owners.items()) if len(owners) > 1}
+    overlapping_triggers = _find_overlapping_triggers(trigger_owners)
     transcript_reports: list[dict[str, Any]] = []
     if transcript is not None:
         if not transcript.is_file():
             raise FileNotFoundError(f"Transcript not found: {transcript}")
         transcript_reports.append(_analyze_transcript_file(transcript))
     elif scan_recent_transcripts:
-        target_brain = brain_dir or (Path.home() / ".gemini" / "antigravity-cli" / "brain")
+        default_brain = Path.home() / ".gemini" / "antigravity" / "brain"
+        if not default_brain.is_dir():
+            default_brain = Path.home() / ".gemini" / "antigravity-cli" / "brain"
+        target_brain = brain_dir or default_brain
         for tpath in _discover_recent_transcripts(target_brain):
             transcript_reports.append(_analyze_transcript_file(tpath))
 
@@ -480,6 +654,7 @@ def run_audit_tokens(
         "files": entries,
         "oversized_skills": oversized,
         "duplicate_triggers": duplicate_triggers,
+        "overlapping_triggers": overlapping_triggers,
         "transcript_audits": transcript_reports,
     }
 
@@ -723,7 +898,9 @@ def _resolve_internal_edge(source_rel: str, imp: str, lang: str, file_index: dic
         if rel_mod:
             candidates.extend([f"{rel_mod}.py", f"{rel_mod}/__init__.py"])
         for cand in candidates:
-            norm = cand.lstrip("./")
+            norm = cand[2:] if cand.startswith("./") else cand
+            while norm.startswith("./"):
+                norm = norm[2:]
             if norm in file_index:
                 return file_index[norm]
         last_part = clean.split(".")[-1] if clean else ""
@@ -734,9 +911,11 @@ def _resolve_internal_edge(source_rel: str, imp: str, lang: str, file_index: dic
     if lang == "rust":
         parts = [p for p in imp.replace("crate::", "").replace("super::", "").split("::") if p and p != "self"]
         if parts:
-            cand_rs = f"{parts[0]}.rs"
-            if (src_dir / cand_rs).as_posix().lstrip("./") in file_index:
-                return file_index[(src_dir / cand_rs).as_posix().lstrip("./")]
+            cand_rs = (src_dir / f"{parts[0]}.rs").as_posix()
+            while cand_rs.startswith("./"):
+                cand_rs = cand_rs[2:]
+            if cand_rs in file_index:
+                return file_index[cand_rs]
             if parts[0] in stem_index and len(stem_index[parts[0]]) == 1:
                 return stem_index[parts[0]][0]
         return None
@@ -902,6 +1081,10 @@ def _format_tokens_text(report: dict[str, Any]) -> str:
         lines.append("Duplicate Triggers:")
         for trig, owners in report["duplicate_triggers"].items():
             lines.append(f"- '{trig}': {', '.join(owners)}")
+    if report.get("overlapping_triggers"):
+        lines.append("Overlapping Triggers:")
+        for ov in report["overlapping_triggers"]:
+            lines.append(f"- '{ov['trigger_a']}' ({ov['skill_a']}) <-> '{ov['trigger_b']}' ({ov['skill_b']}) [{ov['kind']}]")
     for tr in report["transcript_audits"]:
         lines.append(
             f"Transcript Ghost Tokens ({tr['transcript']}): ~{tr['estimated_ghost_tokens']} tok "
@@ -913,14 +1096,15 @@ def _format_tokens_text(report: dict[str, Any]) -> str:
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Agent Doctor CLI (security, tokens, log squeeze, code graph)")
     sub = parser.add_subparsers(dest="subcommand", required=True)
+    default_root = str(Path(__file__).resolve().parent.parent)
 
     sec = sub.add_parser("audit-security", help="Audit skills, hooks, and MCP config for security issues")
-    sec.add_argument("--root", default="/workspace", help="Workspace root directory")
+    sec.add_argument("--root", default=default_root, help="Workspace root directory")
     sec.add_argument("--mcp-config", default=None, help="Path to mcp_config.json")
     sec.add_argument("--json", action="store_true", dest="as_json", help="Emit JSON report")
 
     tok = sub.add_parser("audit-tokens", help="Audit always-loaded token budget and transcript ghost tokens")
-    tok.add_argument("--root", default="/workspace", help="Workspace root directory")
+    tok.add_argument("--root", default=default_root, help="Workspace root directory")
     tok.add_argument("--transcript", default=None, help="Path to Antigravity transcript JSONL")
     tok.add_argument("--scan-recent-transcripts", action="store_true", help="Scan recent Antigravity brain transcripts")
     tok.add_argument("--json", action="store_true", dest="as_json", help="Emit JSON report")

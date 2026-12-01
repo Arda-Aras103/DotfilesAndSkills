@@ -4,9 +4,9 @@ set -euo pipefail
 YAZI_DIR="$HOME/.config/yazi"
 
 echo "[1/3] Removing yazi and COPR repository..."
-sudo dnf remove -y yazi
+sudo dnf remove -y yazi || true
 sudo dnf copr remove -y lihaohong/yazi 2>/dev/null || sudo dnf copr disable -y lihaohong/yazi 2>/dev/null || true
-sudo dnf autoremove -y
+sudo dnf autoremove -y || true
 
 echo "[2/3] Cleaning up yazi configs, plugins, and flavor..."
 if [[ -d "$YAZI_DIR" ]]; then

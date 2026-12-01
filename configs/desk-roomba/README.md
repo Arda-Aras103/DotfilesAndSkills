@@ -60,22 +60,22 @@ sudo dnf install -y gtk4-layer-shell python3-gobject python3-cairo
 
 **2. Test immediately with safe visual demo:**
 ```bash
-python3 -B ~/agy-docker/workspace/configs/desk-roomba/desk_roomba.py --demo
+python3 -B ~/antigravity/workspace/configs/desk-roomba/desk_roomba.py --demo
 ```
 
 **3. Run as persistent desktop layer (under normal windows):**
 ```bash
-python3 -B ~/agy-docker/workspace/configs/desk-roomba/desk_roomba.py --layer bottom --auto-watch
+python3 -B ~/antigravity/workspace/configs/desk-roomba/desk_roomba.py --layer bottom --auto-watch
 ```
 
 **4. Install app launcher & Plasma autostart shortcut:**
 ```bash
-install -Dm644 ~/agy-docker/workspace/configs/desk-roomba/desk-roomba.desktop ~/.local/share/applications/desk-roomba.desktop && install -Dm644 ~/agy-docker/workspace/configs/desk-roomba/desk-roomba.desktop ~/.config/autostart/desk-roomba.desktop
+install -Dm644 ~/antigravity/workspace/configs/desk-roomba/desk-roomba.desktop ~/.local/share/applications/desk-roomba.desktop && install -Dm644 ~/antigravity/workspace/configs/desk-roomba/desk-roomba.desktop ~/.config/autostart/desk-roomba.desktop
 ```
 
 **5. Undo the last sweep batch:**
 ```bash
-python3 -B ~/agy-docker/workspace/configs/desk-roomba/desk_roomba.py --undo
+python3 -B ~/antigravity/workspace/configs/desk-roomba/desk_roomba.py --undo
 ```
 
 ---
