@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Antigravity SessionStart hook that alerts only on imminent (<7d) deadlines."""
+"""Antigravity SessionStart hook that alerts only on imminent (<3d) deadlines."""
 
 from __future__ import annotations
 
@@ -178,7 +178,7 @@ def _format_plain(text: str) -> str:
 def _extract_urgent_lines(
     md_path: Path,
     today: dt.date,
-    horizon_days: int = 7,
+    horizon_days: int = 3,
     applied_keys: tuple[set[str], set[str]] | None = None,
 ) -> list[str]:
     """Collect active markdown lines with dates within [today, today + horizon_days]."""
@@ -281,8 +281,8 @@ def check_friction_backlog(
     today: dt.date,
     *,
     window_days: int = 7,
-    total_threshold: int = 15,
-    repeat_threshold: int = 5,
+    total_threshold: int = 25,
+    repeat_threshold: int = 6,
 ) -> str | None:
     """Return a zero-token alert if recent friction events exceed threshold."""
     if not log_path.is_file():
@@ -337,16 +337,16 @@ def build_session_start_response(
     root = Path(ws_paths[0]) if ws_paths else Path(__file__).resolve().parent.parent
     ref_day = today or dt.date.today()
 
-    apps_path = root / "reports/applications.md"
+    apps_path = root / "notes/30-reports/applications.md"
     applied_keys = extract_applied_keys(apps_path)
 
     urgent: list[str] = []
-    for rel, keys in (("reports/applications.md", None), ("reports/career.md", applied_keys)):
+    for rel, keys in (("notes/30-reports/applications.md", None), ("notes/30-reports/career.md", applied_keys)):
         for item in _extract_urgent_lines(root / rel, ref_day, applied_keys=keys):
             urgent.append(f"[{rel}] {item}")
 
     urgent.sort(key=lambda entry: entry.split("] ", 1)[1][:10])
-    lines = [f"- {u}" for u in urgent[:5]]
+    lines = [f"- {u}" for u in urgent[:3]]
     inbox_alert = check_inbox_backlog(root / "notes/00-inbox.md")
     if inbox_alert:
         lines.append(f"- {inbox_alert}")
@@ -357,7 +357,7 @@ def build_session_start_response(
     if not lines:
         return {"injectSteps": []}
 
-    header = "Yaklaşan (<7 gün) tarihler:\n" if urgent else "Hatırlatmalar:\n"
+    header = "Yaklaşan (<3 gün) tarihler:\n" if urgent else "Hatırlatmalar:\n"
     msg = header + "\n".join(lines)
     return {"injectSteps": [{"systemMessage": {"systemMessage": msg}}]}
 

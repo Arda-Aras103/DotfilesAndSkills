@@ -1,0 +1,162 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+NOTES_DIR="${CLIP_NOTES_DIR:-$HOME/antigravity/notes}"
+UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+
+notify() {
+  local urgency="$1" title="$2" body="$3"
+  if command -v notify-send >/dev/null 2>&1; then
+    notify-send -u "$urgency" -a "Obsidian Clip" "$title" "$body" || true
+  fi
+}
+
+INPUT="${1:-}"
+if [[ "${2:-}" =~ ^https?:// ]]; then
+  SUBDIR="60-clippings"
+  SOURCE_URL="$2"
+else
+  SUBDIR="${2:-60-clippings}"
+  SOURCE_URL="${3:-}"
+fi
+OUT_DIR="$NOTES_DIR/$SUBDIR"
+
+if [[ -z "$INPUT" ]]; then
+  if command -v wl-paste >/dev/null 2>&1; then
+    INPUT="$(wl-paste --no-newline 2>/dev/null || true)"
+  fi
+fi
+
+# Trim surrounding whitespace
+INPUT="$(printf '%s' "$INPUT" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+
+# Normalize Dolphin / browser file:// URIs to local paths
+if [[ "$INPUT" == file://* ]]; then
+  if command -v python3 >/dev/null 2>&1; then
+    INPUT="$(python3 -c 'import sys, urllib.parse; print(urllib.parse.unquote(urllib.parse.urlparse(sys.argv[1]).path))' "$INPUT")"
+  else
+    INPUT="${INPUT#file://}"
+    INPUT="${INPUT#localhost}"
+  fi
+fi
+
+MODE=""
+if [[ -f "$INPUT" ]]; then
+  MODE="file"
+elif [[ "$INPUT" =~ ^https?:// ]]; then
+  MODE="url"
+else
+  echo "Hata: Geçerli bir URL veya mevcut bir HTML dosyası verilmedi (panoda da URL yok)." >&2
+  notify critical "Clip başarısız" "Geçerli bir URL veya HTML dosyası bulunamadı."
+  exit 1
+fi
+
+TMP_FILE="$(mktemp)"
+ERR_FILE="$(mktemp)"
+TMP_HTML=""
+CURL_ERR=""
+TMP_INJ=""
+trap 'rm -f "$TMP_FILE" "$ERR_FILE" "${TMP_HTML:-}" "${CURL_ERR:-}" "${TMP_INJ:-}"' EXIT
+
+inject_source() {
+  local file="$1" url="$2" force="${3:-0}"
+  [[ -z "$url" ]] && return 0
+  local has_source=0
+  if awk '/^---$/{c++; next} c==1 && /^source:/{found=1; exit} END{exit !found}' "$file"; then
+    has_source=1
+  fi
+  if [[ "$has_source" -eq 1 && "$force" -eq 0 ]]; then
+    return 0
+  fi
+
+  TMP_INJ="$(mktemp)"
+  if [[ "$has_source" -eq 1 ]]; then
+    awk -v url="$url" '
+      /^---$/ { c++; print; next }
+      c==1 && /^source:/ && !done { print "source: \"" url "\""; done=1; next }
+      { print }
+    ' "$file" > "$TMP_INJ"
+  elif head -n 1 "$file" | grep -qx -- '---'; then
+    awk -v url="$url" 'NR==1{print; print "source: \"" url "\""; next} {print}' "$file" > "$TMP_INJ"
+  else
+    { printf -- '---\nsource: "%s"\n---\n\n' "$url"; cat "$file"; } > "$TMP_INJ"
+  fi
+  mv "$TMP_INJ" "$file"
+  TMP_INJ=""
+}
+
+DEFUDDLE_NODE_OPTS="${NODE_OPTIONS:+$NODE_OPTIONS }--dns-result-order=ipv4first --no-network-family-autoselection"
+
+if [[ "$MODE" == "file" ]]; then
+  if ! defuddle parse "$INPUT" -m -f -o "$TMP_FILE" >/dev/null 2>"$ERR_FILE"; then
+    ERR_MSG="$(tail -n 3 "$ERR_FILE" | tr '\n' ' ')"
+    echo "Hata: Yerel HTML dosyası ayrıştırılamadı: $INPUT" >&2
+    [[ -n "$ERR_MSG" ]] && echo "Detay: $ERR_MSG" >&2
+    notify critical "Clip başarısız" "HTML dosyası ayrıştırılamadı: $(basename "$INPUT")"
+    exit 1
+  fi
+  inject_source "$TMP_FILE" "$SOURCE_URL" 1
+else
+  if ! NODE_OPTIONS="$DEFUDDLE_NODE_OPTS" defuddle parse "$INPUT" -m -f -u "$UA" -o "$TMP_FILE" >/dev/null 2>"$ERR_FILE"; then
+    TMP_HTML="$(mktemp)"
+    CURL_ERR="$(mktemp)"
+    HTTP_CODE="$(curl -sSL --connect-timeout 15 --max-time 60 -A "$UA" -o "$TMP_HTML" -w '%{http_code}' "$INPUT" 2>"$CURL_ERR" || true)"
+
+    if [[ "$HTTP_CODE" == "403" || "$HTTP_CODE" == "401" || "$HTTP_CODE" == "429" ]]; then
+      echo "Hata: HTTP $HTTP_CODE — Bot koruması, giriş veya erişim engeli nedeniyle indirilemedi: $INPUT" >&2
+      echo "İpucu: Sayfayı tarayıcıda açıp Ctrl+S ile kaydettikten sonra 'clip /yol/sayfa.html $INPUT' çalıştırabilirsin." >&2
+      notify critical "Clip başarısız (HTTP $HTTP_CODE)" "Bot koruması/giriş gerekiyor: $INPUT"
+      exit 1
+    elif [[ ! "$HTTP_CODE" =~ ^2[0-9][0-9]$ ]]; then
+      CURL_MSG="$(tail -n 2 "$CURL_ERR" | tr '\n' ' ')"
+      echo "Hata: Sayfa indirilemedi (HTTP ${HTTP_CODE:-000}): $INPUT" >&2
+      [[ -n "$CURL_MSG" ]] && echo "Detay: $CURL_MSG" >&2
+      notify critical "Clip başarısız" "İndirilemedi (HTTP ${HTTP_CODE:-000}): $INPUT"
+      exit 1
+    fi
+
+    if ! defuddle parse - -m -f -o "$TMP_FILE" < "$TMP_HTML" >/dev/null 2>>"$ERR_FILE"; then
+      ERR_MSG="$(tail -n 3 "$ERR_FILE" | tr '\n' ' ')"
+      echo "Hata: Sayfa ayrıştırılamadı: $INPUT" >&2
+      [[ -n "$ERR_MSG" ]] && echo "Detay: $ERR_MSG" >&2
+      notify critical "Clip başarısız" "Sayfa ayrıştırılamadı: $INPUT"
+      exit 1
+    fi
+
+    inject_source "$TMP_FILE" "$INPUT" 0
+  fi
+fi
+
+mkdir -p "$OUT_DIR"
+
+# Extract title from YAML frontmatter if present
+TITLE="$(awk '/^---$/{c++; next} c==1 && /^title:/{sub(/^title:[[:space:]]*/, ""); gsub(/^["'\'']|["'\'']$/, ""); print; exit}' "$TMP_FILE")"
+
+if [[ -z "$TITLE" ]]; then
+  if [[ "$MODE" == "file" ]]; then
+    TITLE="$(basename "$INPUT" | sed -E 's/\.(html?|xhtml)$//I')"
+  else
+    TITLE="$(printf '%s' "$INPUT" | sed -E 's|^https?://||; s|/$||')"
+  fi
+fi
+
+# Sanitize filename (normalize Unicode NBSP/spaces, replace unsafe chars, collapse dashes, max 80 chars)
+SLUG="$(printf '%s' "$TITLE" | sed -E $'s/\xc2\xa0/ /g; s/[[:space:]\\/\\\\:*?"<>|]+/-/g; s/-+/-/g; s/^-+|-+$//g' | cut -c1-80)"
+[[ -z "$SLUG" ]] && SLUG="clipped-page"
+
+DATE_PREFIX="$(date +%Y-%m-%d)"
+OUT_FILE="$OUT_DIR/${DATE_PREFIX}-${SLUG}.md"
+
+# Avoid overwriting if same file already exists
+if [[ -e "$OUT_FILE" ]]; then
+  i=2
+  while [[ -e "$OUT_DIR/${DATE_PREFIX}-${SLUG}-${i}.md" ]]; do
+    i=$((i + 1))
+  done
+  OUT_FILE="$OUT_DIR/${DATE_PREFIX}-${SLUG}-${i}.md"
+fi
+
+mv "$TMP_FILE" "$OUT_FILE"
+chmod 644 "$OUT_FILE"
+echo "Kaydedildi: $OUT_FILE"
+notify normal "Obsidian'a kaydedildi" "$(basename "$OUT_FILE")"

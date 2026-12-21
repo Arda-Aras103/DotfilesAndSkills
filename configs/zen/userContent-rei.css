@@ -1,0 +1,9 @@
+/* Rei Ayanami (Ice Dark) canvas for internal blank/newtab pages */
+@-moz-document url("about:newtab"), url("about:blank"), url("about:home"), url("about:privatebrowsing") {
+  html,
+  body {
+    background: #0d111a !important;
+    background-color: #0d111a !important;
+    color: #e6edf7 !important;
+  }
+}

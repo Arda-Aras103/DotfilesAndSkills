@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Minimal localhost HTTP server for Zen Opportunity Hider & uBlock Origin.
 
-Serves /hidden-opportunities.txt and handles Alt+Click /hide-opportunity and
+Serves /hidden-opportunities.txt and handles Ctrl+Shift+Click /hide-opportunity and
 /unhide-opportunity requests from zen-opportunity-hider.user.js on 127.0.0.1:48921.
 """
 

@@ -20,32 +20,33 @@ MAX_TIMEOUT_SEC = 600
 MCP_PROTOCOL_VERSION = "2025-03-26"
 
 DEFAULT_MODEL_CHAIN = (
-    "opencode/deepseek-v4.1-flash-free",
-    "opencode/glm-5.3-flash-free",
-    "opencode/minimax-m3.1-flash-free",
     "opencode/mimo-v2.6-flash-free",
+    "opencode/nemotron-3.5-lightning-free",
+    "opencode/deepseek-v4.1-flash-free",
+    "opencode/nemotron-3.5-super-vl-free",
+    "opencode/flint-v1.1-free",
 )
 
 COPILOT_MODEL_CHAIN = (
-    "github-copilot/gpt-4.1",
-    "github-copilot/claude-sonnet-4",
-    "github-copilot/gpt-4o",
-    "github-copilot/o3-mini",
+    "github-copilot/gpt-5.3-codex",
+    "github-copilot/claude-sonnet-5.5",
+    "github-copilot/claude-haiku-5.5",
+    "github-copilot/gpt-5.4-nano",
 )
 
 ENV_FALLBACK_MODELS: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
     (
         ("OPENROUTER_API_KEY",),
         (
-            "openrouter/cohere/north-mini-code:free",
             "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+            "openrouter/google/gemma-4-31b-it:free",
         ),
     ),
-    (("NVIDIA_API_KEY",), ("nvidia/deepseek-ai/deepseek-v4.1-flash",)),
+    (("NVIDIA_API_KEY",), ("nvidia/nvidia/nemotron-3-ultra-550b-a55b",)),
     (("GROQ_API_KEY",), ("groq/openai/gpt-oss-120b",)),
     (
         ("GEMINI_API_KEY", "GOOGLE_GENERATIVE_AI_API_KEY"),
-        ("google/gemini-2.5-flash", "google/gemini-2.5-flash-lite"),
+        ("google/gemini-flash-latest", "google/gemini-2.5-flash-lite"),
     ),
 )
 
@@ -108,7 +109,11 @@ def is_sensitive_path(path: Path, allowed_root: Path = DEFAULT_WORKSPACE_ROOT) -
         rel_parts = resolved.relative_to(allowed_root.resolve()).parts
     except ValueError:
         return False
-    return bool(rel_parts and rel_parts[0] in _BLOCKED_REL_ROOTS)
+    if not rel_parts:
+        return False
+    if rel_parts[0] in _BLOCKED_REL_ROOTS:
+        return True
+    return rel_parts[:2] == ("notes", "30-reports")
 
 
 def resolve_workdir(
@@ -376,7 +381,7 @@ def run_opencode_task(
     if not bin_path:
         return {
             "ok": False,
-            "error": {"message": "opencode binary not found on PATH; run scripts/copilot-subagent-setup.sh"},
+            "error": {"message": "opencode binary not found on PATH; run scripts/opencode-worker-setup.sh"},
             "attempts": [],
         }
 
@@ -550,7 +555,7 @@ def _run_tool_input_schema(default_model: str) -> dict[str, Any]:
             },
             "workdir": {
                 "type": "string",
-                "description": "Working directory inside /workspace (defaults to /workspace).",
+                "description": "Working directory inside the workspace (defaults to ~/antigravity).",
                 "default": str(DEFAULT_WORKSPACE_ROOT),
             },
             "files": {

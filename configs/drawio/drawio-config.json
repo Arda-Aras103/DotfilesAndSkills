@@ -1,0 +1,65 @@
+{
+  "defaults": {
+    "defaultLibraries": "er;general",
+    "expandLibraries": false,
+    "sidebarWidth": 260,
+
+    "defaultAdaptiveColors": "auto",
+    "enableCssDarkMode": true,
+    "enableLightDarkColors": true,
+    "darkColor": "#1a1b26",
+    "defaultDarkPageBackgroundColor": "#1a1b26",
+    "defaultDarkGridColor": "#292e42",
+    "canvasAccent": "#7aa2f7",
+    "rulerDarkFontColor": "#a9b1d6",
+
+    "defaultFileType": "svg",
+    "defaultGridEnabled": true,
+    "defaultGridSize": 10,
+    "defaultPageVisible": false,
+    "pageFormat": {
+      "width": 1654,
+      "height": 1169
+    },
+
+    "defaultVertexStyle": {
+      "fontFamily": "Helvetica",
+      "fontSize": "12",
+      "fontColor": "#111827",
+      "fillColor": "#ffffff",
+      "strokeColor": "#111827",
+      "strokeWidth": "1.5",
+      "rounded": "0",
+      "shadow": "0",
+      "whiteSpace": "wrap",
+      "html": "1"
+    },
+    "defaultEdgeStyle": {
+      "fontFamily": "Helvetica",
+      "fontSize": "11",
+      "fontColor": "#111827",
+      "strokeColor": "#111827",
+      "strokeWidth": "1.5",
+      "edgeStyle": "none",
+      "curved": "0",
+      "rounded": "0",
+      "startArrow": "none",
+      "endArrow": "none",
+      "jumpStyle": "arc",
+      "jumpSize": "6",
+      "labelBackgroundColor": "none"
+    },
+
+    "presetColors": [
+      "ffffff", "f8fafc", "e5e7eb", "9ca3af", "4b5563", "111827", "000000"
+    ],
+    "defaultColorSchemes": [
+      [
+        { "fill": "#ffffff", "stroke": "#111827", "font": "#111827" },
+        { "fill": "#f8fafc", "stroke": "#111827", "font": "#111827" },
+        { "fill": "#e5e7eb", "stroke": "#111827", "font": "#111827" },
+        { "fill": "none", "stroke": "#111827", "font": "#111827" }
+      ]
+    ]
+  }
+}

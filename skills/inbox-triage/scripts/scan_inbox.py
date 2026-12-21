@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 MEDIA_EXTS = frozenset({".mkv", ".mp4", ".webm", ".srt", ".vtt"})
+SKIP_VIDEO_SUBDIRS = frozenset({"Anime", "Films", "Series"})
 CAPTURE_MARKER = "<!-- Yakalama -->"
 
 
@@ -28,18 +29,27 @@ def _scan_screenshots(root: Path) -> list[dict[str, Any]]:
 
 
 def _scan_video_dirs(root: Path) -> list[dict[str, Any]]:
-    """List video or subtitle download directories under workspace root and videos/."""
+    """List video or subtitle download directories under workspace root, videos/, and ~/videos/."""
     dirs: list[dict[str, Any]] = []
     candidates: list[tuple[Path, str]] = []
+    seen: set[Path] = set()
     for child in sorted(root.iterdir()):
         if not child.is_dir() or child.name.startswith(".") or child.name == "videos":
             continue
         candidates.append((child, child.name))
-    videos_dir = root / "videos"
-    if videos_dir.is_dir():
+        seen.add(child.resolve())
+    for videos_dir, prefix in ((root / "videos", "videos"), (Path.home() / "videos", "~/videos")):
+        if not videos_dir.is_dir():
+            continue
         for child in sorted(videos_dir.iterdir()):
-            if child.is_dir() and not child.name.startswith("."):
-                candidates.append((child, f"videos/{child.name}"))
+            if (
+                child.is_dir()
+                and not child.name.startswith(".")
+                and child.name not in SKIP_VIDEO_SUBDIRS
+                and child.resolve() not in seen
+            ):
+                candidates.append((child, f"{prefix}/{child.name}"))
+                seen.add(child.resolve())
     for child, display_name in candidates:
         files = [f for f in child.iterdir() if f.is_file()]
         media_files = [f for f in files if f.suffix.lower() in MEDIA_EXTS]

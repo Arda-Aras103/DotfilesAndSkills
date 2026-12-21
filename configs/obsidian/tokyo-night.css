@@ -72,15 +72,6 @@
   --h4-color: #bb9af7;
 }
 
-/* Minimal UI: hide left vertical ribbon & single-tab header bar */
-.workspace-ribbon.mod-left {
-  display: none;
-}
-
-.mod-root .workspace-tab-header-container:has(.workspace-tab-header-container-inner > .workspace-tab-header:only-child) {
-  display: none;
-}
-
 /* Clean empty tab state */
 .empty-state-title {
   color: var(--text-muted);

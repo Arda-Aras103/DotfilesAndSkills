@@ -13,13 +13,13 @@ import shutil
 import sys
 import tempfile
 
-DEFAULT_WORKSPACE = Path("/home/ardaaras/antigravity/workspace")
-DEFAULT_STATE_REL = Path("configs/cloud-sync-state.json")
+DEFAULT_WORKSPACE = Path("/home/ardaaras/antigravity")
+DEFAULT_STATE_REL = Path("configs/state/cloud-sync-state.json")
 
 AUTOMATION_BUNDLE: tuple[tuple[str, str], ...] = (
     ("profile.md", "profile.md"),
-    (".agents/skills/opportunity-scan/SKILL.md", "opportunity-scan-SKILL.md"),
-    (".agents/skills/opportunity-scan/references/sources.md", "opportunity-scan-sources.md"),
+    (".agents/skills/career-hub/SKILL.md", "opportunity-scan-SKILL.md"),
+    (".agents/skills/career-hub/references/sources.md", "opportunity-scan-sources.md"),
     ("configs/zen/hidden-opportunities.txt", "hidden-opportunities.txt"),
     ("scripts/career_board_check.py", "career_board_check.py"),
 )
@@ -76,6 +76,13 @@ def _atomic_write_bytes(target: Path, data: bytes) -> None:
         raise
 
 
+def _reports_dir(workspace: Path) -> Path:
+    canonical = workspace / "notes" / "30-reports"
+    if canonical.is_dir():
+        return canonical
+    return workspace / "reports"
+
+
 def _check_obsidian_needs_rsync(workspace: Path) -> bool:
     reports_dir = workspace / "reports"
     obsidian_dir = workspace / "notes" / "30-reports"
@@ -105,7 +112,8 @@ def build_plan(
     auto_map = _load_drive_map(auto_json)
     state = _load_state(state_path)
 
-    career_local = workspace / "reports" / "career.md"
+    reports_dir = _reports_dir(workspace)
+    career_local = reports_dir / "career.md"
     career_drive = kariyer_map.get("career.md")
     career_drive_mtime = career_drive.get("modifiedTime") if career_drive else None
     career_drive_id = career_drive.get("id") if career_drive else None
@@ -140,7 +148,6 @@ def build_plan(
 
     state_reports: dict = state.get("reports", {})
     push_reports: list[dict] = []
-    reports_dir = workspace / "reports"
     if reports_dir.is_dir():
         for path in sorted(reports_dir.glob("*.md")):
             if path.name == "career.md":
@@ -212,7 +219,8 @@ def apply_pulled_career(workspace: Path, downloaded_path: Path) -> dict:
         sys.path.insert(0, str(scripts_dir))
     import career_board_check
 
-    apps_path = workspace / "reports" / "applications.md"
+    reports_dir = _reports_dir(workspace)
+    apps_path = reports_dir / "applications.md"
     hidden_path = workspace / "configs" / "zen" / "hidden-opportunities.txt"
     report = career_board_check.run_check(
         downloaded_path,
@@ -228,7 +236,7 @@ def apply_pulled_career(workspace: Path, downloaded_path: Path) -> dict:
     if blocking_issues:
         raise ValueError(f"Downloaded career.md failed safety check: {blocking_issues}")
 
-    target = workspace / "reports" / "career.md"
+    target = reports_dir / "career.md"
     _atomic_write_bytes(target, raw_bytes)
     return {
         "updated": str(target),
@@ -241,7 +249,7 @@ def check_conflict(workspace: Path, downloaded_path: Path) -> dict:
     """Compare downloaded Drive career.md against local reports/career.md by SHA-256."""
     if not downloaded_path.is_file():
         raise FileNotFoundError(f"Downloaded career file not found: {downloaded_path}")
-    local_path = workspace / "reports" / "career.md"
+    local_path = _reports_dir(workspace) / "career.md"
     local_sha = sha256_file(local_path) if local_path.is_file() else None
     drive_sha = sha256_file(downloaded_path)
     return {
@@ -273,11 +281,11 @@ def record_state(
     kariyer_map = _load_drive_map(kariyer_json)
     auto_map = _load_drive_map(auto_json)
 
-    career_local = workspace / "reports" / "career.md"
+    reports_dir = _reports_dir(workspace)
+    career_local = reports_dir / "career.md"
     career_drive = kariyer_map.get("career.md") or {}
 
     reports_state: dict[str, dict] = {}
-    reports_dir = workspace / "reports"
     if reports_dir.is_dir():
         for path in sorted(reports_dir.glob("*.md")):
             if path.name == "career.md":

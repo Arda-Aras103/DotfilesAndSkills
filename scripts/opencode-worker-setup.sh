@@ -2,10 +2,10 @@
 set -euo pipefail
 
 BIN_PATH="$HOME/.local/bin/opencode"
-CFG_SRC="/workspace/configs/opencode/opencode.json"
+CFG_SRC="$HOME/antigravity/configs/opencode/opencode.json"
 CFG_DST="$HOME/.config/opencode/opencode.json"
 MCP_CFG="$HOME/.gemini/config/mcp_config.json"
-WORKER_SCRIPT="/workspace/scripts/opencode_worker.py"
+WORKER_SCRIPT="$HOME/antigravity/scripts/opencode_worker.py"
 
 UPDATE_BINARY=false
 if [[ "${1:-}" == "--update" ]]; then

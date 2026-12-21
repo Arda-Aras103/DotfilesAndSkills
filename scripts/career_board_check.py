@@ -17,11 +17,11 @@ import json
 from pathlib import Path
 import re
 import sys
-from urllib.parse import urlparse
+from urllib.parse import parse_qsl, urlencode, urlparse
 
 WORKSPACE_DIR = Path(__file__).resolve().parent.parent
-DEFAULT_CAREER = WORKSPACE_DIR / "reports" / "career.md"
-DEFAULT_APPS = WORKSPACE_DIR / "reports" / "applications.md"
+DEFAULT_CAREER = WORKSPACE_DIR / "notes" / "30-reports" / "career.md"
+DEFAULT_APPS = WORKSPACE_DIR / "notes" / "30-reports" / "applications.md"
 DEFAULT_HIDDEN = WORKSPACE_DIR / "configs" / "zen" / "hidden-opportunities.txt"
 
 VALID_PAY = frozenset({"paid", "stipend", "unclear", "unpaid", "ucretsiz"})
@@ -71,12 +71,32 @@ class HiddenRule:
     note: str
 
 
+_IDENTITY_QUERY_KEYS = frozenset(
+    {
+        "poid",
+        "pnid",
+        "jobid",
+        "selectedjob",
+        "compid",
+        "id",
+        "vacancyid",
+        "postingid",
+    }
+)
+
+
 def normalize_url(raw_url: str) -> str:
-    """Normalize URL to lowercase host (without www.) + trimmed path for matching."""
+    """Normalize URL to lowercase host (without www.) + trimmed path + canonical identity query params."""
     parsed = urlparse(raw_url.strip())
     host = (parsed.hostname or "").lower().removeprefix("www.")
     path = parsed.path.rstrip("/") or "/"
-    return f"{host}{path}".lower()
+    id_params = sorted(
+        (k.lower(), v.strip().lower())
+        for k, v in parse_qsl(parsed.query, keep_blank_values=False)
+        if k.lower() in _IDENTITY_QUERY_KEYS
+    )
+    query = f"?{urlencode(id_params)}" if id_params else ""
+    return f"{host}{path}{query}".lower()
 
 
 def _split_top_level_fields(text: str) -> list[str]:
@@ -108,11 +128,18 @@ def _split_top_level_fields(text: str) -> list[str]:
     return fields
 
 
+_POSTING_DATE_RE = re.compile(
+    r"\b(?:ilan\s+tarihi|yay[ıi]n\s+tarihi|yay[ıi]mlanma|posted(?:\s+on)?|published(?:\s+on)?|güncellendi|updated)\s*:?\s*20\d{2}-\d{2}-\d{2}\b",
+    re.I,
+)
+
+
 def _parse_deadline(segment: str) -> str | None:
     """Extract the primary closing YYYY-MM-DD deadline from a deadline field."""
     # Prefer dates outside parenthetical notes first so secondary notes don't override main deadline
     outside = re.sub(r"\([^)]*\)", " ", segment)
-    for text in (outside, segment):
+    cleaned = _POSTING_DATE_RE.sub(" ", segment)
+    for text in (outside, cleaned):
         range_match = _ISO_RANGE_RE.search(text)
         if range_match:
             return range_match.group(2)

@@ -3,7 +3,7 @@
 # Uses a separate GIT_DIR so it never conflicts with nested git repos under projects/.
 set -euo pipefail
 
-WORK_TREE="/home/ardaaras/antigravity/workspace"
+WORK_TREE="/home/ardaaras/antigravity"
 GIT_DIR="/home/ardaaras/antigravity/.backups/notes-reports.git"
 
 cd "$WORK_TREE"
@@ -16,12 +16,10 @@ if [ ! -d "$GIT_DIR" ]; then
 fi
 
 git --git-dir="$GIT_DIR" --work-tree="$WORK_TREE" add -A -- \
-  reports/ \
   notes/ \
   profile.md \
   context/ \
-  .agents/ \
-  ':!notes/30-reports'
+  .agents/
 
 if git --git-dir="$GIT_DIR" --work-tree="$WORK_TREE" diff --cached --quiet; then
   echo "No changes to back up ($(date -Iseconds))."

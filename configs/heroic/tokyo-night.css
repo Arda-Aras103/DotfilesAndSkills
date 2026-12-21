@@ -1,7 +1,9 @@
 /* Tokyo Night theme for Heroic Games Launcher
  * Canonical palette from kde-tokyo-rice
  */
-body.tokyo-night {
+body.tokyo-night,
+body.custom,
+:root {
   /* Neutrals & Surfaces */
   --neutral-01: #16161e;
   --neutral-02: #1a1b26;

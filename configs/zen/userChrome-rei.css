@@ -1,0 +1,74 @@
+/* Rei Ayanami (Ice Dark) palette for Zen Browser UI */
+:root {
+  --zen-primary-color: #88c9f2 !important;
+  --zen-colors-primary: #88c9f2 !important;
+  --zen-colors-secondary: #0a0e16 !important;
+  --zen-colors-tertiary: #151c2c !important;
+  --zen-colors-border: #26354d !important;
+  --zen-main-browser-background: #0d111a !important;
+  --zen-dialog-background: #0a0e16 !important;
+  --zen-themed-toolbar-bg: #0a0e16 !important;
+  --zen-themed-toolbar-bg-transparent: #0a0e16 !important;
+  --lwt-accent-color: #0a0e16 !important;
+  --lwt-text-color: #e6edf7 !important;
+  --toolbar-bgcolor: #0a0e16 !important;
+  --toolbar-color: #e6edf7 !important;
+  --toolbar-field-background-color: #151c2c !important;
+  --toolbar-field-color: #e6edf7 !important;
+  --toolbar-field-border-color: #385173 !important;
+  --toolbarbutton-hover-background: #151c2c !important;
+  --toolbarbutton-active-background: #1e334f !important;
+}
+
+#navigator-toolbox,
+#titlebar,
+#zen-main-app-wrapper,
+#zen-sidebar-splitter,
+#zen-sidebar-top-buttons,
+#vertical-pinned-tabs-container,
+.zen-workspace-tabs-section {
+  background: #0a0e16 !important;
+  background-color: #0a0e16 !important;
+  color: #e6edf7 !important;
+}
+
+#zen-appcontent-wrapper,
+#browser,
+#tabbrowser-tabbox,
+#tabbrowser-tabpanels,
+browser[type="content"] {
+  background: #0d111a !important;
+  background-color: #0d111a !important;
+}
+
+#urlbar-background {
+  background-color: #151c2c !important;
+  border: 1px solid #385173 !important;
+}
+
+#urlbar[focused="true"] > #urlbar-background {
+  border-color: #88c9f2 !important;
+}
+
+#urlbar-input {
+  color: #e6edf7 !important;
+}
+
+.tabbrowser-tab .tab-background {
+  border-radius: 8px !important;
+}
+
+.tabbrowser-tab:hover .tab-background {
+  background-color: #151c2c !important;
+}
+
+.tabbrowser-tab[selected="true"] .tab-background,
+.zen-essentials-container .tabbrowser-tab[selected="true"] .tab-background {
+  background-color: #1e334f !important;
+  outline: 1px solid rgba(136, 201, 242, 0.65) !important;
+}
+
+.zen-essentials-container .tabbrowser-tab .tab-background {
+  background-color: #111827 !important;
+  border: 1px solid #26354d !important;
+}

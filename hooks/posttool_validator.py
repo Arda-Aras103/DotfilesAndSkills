@@ -31,7 +31,7 @@ _DICT_FILENAMES = {"kelimeler.md", "vocabulary.md", "dictionary.md", "words.md"}
 _CARGO_VERIFY_RE = re.compile(
     r"(?:^|[;&|\n])\s*(?:(?:sudo|env|CARGO_TARGET_DIR=\S+)\s+)*cargo\s+(?:check|test|clippy|build)\b"
 )
-_ZEN_MANIFEST_RE = re.compile(r"/projects/zen-[^/]+/manifest\.json$")
+_ZEN_MANIFEST_RE = re.compile(r"/projects/(?:desktop/zen-extensions/)?zen-[^/]+/manifest\.json$")
 
 
 def _find_cargo_root(path: Path) -> Path | None:
@@ -161,7 +161,7 @@ def _validate_python_file(path: Path) -> list[str]:
 
 def _validate_vocabulary_file(path: Path) -> list[str]:
     """Run vocabulary validate_dict.py when a dictionary markdown file changes."""
-    script = Path(__file__).resolve().parent.parent / ".agents" / "skills" / "vocabulary" / "scripts" / "validate_dict.py"
+    script = Path(__file__).resolve().parent.parent / ".agents" / "skills" / "english" / "scripts" / "validate_dict.py"
     if not script.exists():
         return []
     try:

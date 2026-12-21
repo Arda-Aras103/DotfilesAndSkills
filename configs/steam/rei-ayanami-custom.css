@@ -1,0 +1,66 @@
+/* Rei Ayanami (NERV Crimson + Ice Dark) Palette Override for Adwaita-for-Steam */
+:root {
+    --adw-color-scheme: dark !important;
+
+    /* Accents & Status (NERV Crimson primary + Rei Ice Blue highlights) */
+    --adw-accent-bg-light: #e03e52 !important;
+    --adw-accent-bg-dark: #e03e52 !important;
+    --adw-destructive-bg-light: #e03e52 !important;
+    --adw-destructive-bg-dark: #e03e52 !important;
+    --adw-destructive-fg: #f4f8ff !important;
+    --adw-success-bg-light: #6fd6c8 !important;
+    --adw-success-bg-dark: #6fd6c8 !important;
+    --adw-success-fg: #05070c !important;
+    --adw-warning-bg-light: #f0b35c !important;
+    --adw-warning-bg-dark: #f0b35c !important;
+    --adw-warning-fg: #05070c !important;
+    --adw-error-bg-light: #e03e52 !important;
+    --adw-error-bg-dark: #e03e52 !important;
+    --adw-error-fg: #f4f8ff !important;
+
+    /* Main Canvas & View */
+    --adw-window-bg: #080b12 !important;
+    --adw-window-fg: #e6edf7 !important;
+    --adw-view-bg: #080b12 !important;
+    --adw-view-fg: #e6edf7 !important;
+
+    /* Headerbar & Sidebars */
+    --adw-headerbar-bg: #05070c !important;
+    --adw-headerbar-fg: #e6edf7 !important;
+    --adw-headerbar-backdrop: #05070c !important;
+    --adw-headerbar-shade: rgba(224, 62, 82, 0.35) !important;
+    --adw-headerbar-darker-shade: rgba(5, 7, 12, 0.94) !important;
+
+    --adw-sidebar-bg: #05070c !important;
+    --adw-sidebar-fg: #e6edf7 !important;
+    --adw-sidebar-backdrop: #05070c !important;
+    --adw-sidebar-shade: rgba(224, 62, 82, 0.28) !important;
+
+    --adw-secondary-sidebar-bg: #05070c !important;
+    --adw-secondary-sidebar-fg: #88c9f2 !important;
+    --adw-secondary-sidebar-backdrop: #05070c !important;
+    --adw-secondary-sidebar-shade: rgba(224, 62, 82, 0.28) !important;
+
+    /* Cards, Dialogs, Popovers & Thumbnails */
+    --adw-card-bg: #111624 !important;
+    --adw-card-fg: #e6edf7 !important;
+    --adw-card-shade: rgba(5, 7, 12, 0.65) !important;
+
+    --adw-dialog-bg: #111624 !important;
+    --adw-dialog-fg: #e6edf7 !important;
+
+    --adw-popover-bg: #111624 !important;
+    --adw-popover-fg: #e6edf7 !important;
+    --adw-popover-shade: rgba(5, 7, 12, 0.72) !important;
+
+    --adw-thumbnail-bg: #111624 !important;
+    --adw-thumbnail-fg: #e6edf7 !important;
+
+    --adw-shade: rgba(5, 7, 12, 0.55) !important;
+    --adw-banner: #2a121b !important;
+
+    /* User Presence Colors */
+    --adw-user-offline: #637794 !important;
+    --adw-user-online: #88c9f2 !important;
+    --adw-user-ingame: #e03e52 !important;
+}

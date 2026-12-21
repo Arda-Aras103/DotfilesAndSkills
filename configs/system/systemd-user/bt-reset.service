@@ -1,0 +1,10 @@
+[Unit]
+Description=Reset Realtek Bluetooth adapter once after login if idle
+After=graphical-session.target wireplumber.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash -c 'sleep 2; if [ -z "$(bluetoothctl devices Connected)" ]; then bluetoothctl power off && sleep 1 && bluetoothctl power on; fi'
+
+[Install]
+WantedBy=graphical-session.target

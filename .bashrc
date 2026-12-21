@@ -121,6 +121,12 @@ alias alert='notify-send --urgency=low -i "$([ $? = 0 ] && echo terminal || echo
 alias opbash='zed ~/.bashrc'
 alias rebash='source ~/.bashrc'
 
+if command -v micro >/dev/null 2>&1; then
+    export EDITOR=micro
+    export VISUAL=micro
+    alias e='micro'
+fi
+
 # ---------------------------------------------------------------------------
 # Functions
 # ---------------------------------------------------------------------------
@@ -179,27 +185,6 @@ pv() {
     command pv "$@"
 }
 
-agy() {
-  local n="${1:-1}"
-  local name="agy"
-  [ "$n" != "1" ] && name="agy-$n"
-
-  if docker ps --format '{{.Names}}' | grep -qx "$name"; then
-    echo "$name zaten çalışıyor. Başka bir numara deneyin veya o sekmeye geçin."
-    return 1
-  elif docker ps -a --format '{{.Names}}' | grep -qx "$name"; then
-    docker start -ai "$name"
-  else
-    local env_args=()
-    [ -f "$HOME/agy-docker/keys.env" ] && env_args=(--env-file "$HOME/agy-docker/keys.env")
-    docker run -it --name "$name" \
-      "${env_args[@]}" \
-      -v "$HOME/agy-docker/workspace:/workspace:Z" \
-      -v "$HOME/agy-docker/shared-home/.gemini:/root/.gemini:Z" \
-      -w /workspace \
-      fedora-agy:latest
-  fi
-}
 
 # ---------------------------------------------------------------------------
 # Shell Prompt, History & Rice Tools
@@ -210,14 +195,6 @@ command -v starship >/dev/null 2>&1 && eval "$(starship init bash)"
 
 alias fastfetch="$HOME/.config/fastfetch/fastfetch-rotate.sh"
 
-# >>> rice-cli >>>
-export EZA_COLORS="reset:di=1;34:ln=36:ex=32:da=2;37:ur=90:uw=90:ux=90:gr=90:gw=90:gx=90:tr=90:tw=90:tx=90"
-alias ls='eza --group-directories-first'
-alias ll='eza -la --group-directories-first --git'
-alias la='eza -a --group-directories-first'
-alias lt='eza --tree --level=2'
-alias cat='bat --paging=never'
-# <<< rice-cli <<<
 
 [ "$TERM" = "xterm-kitty" ] && alias ssh="kitten ssh"
 
@@ -233,22 +210,293 @@ y() {
 }
 # <<< rice-yazi <<<
 
+
+
+
+
+
+# >>> rice-cli >>>
+export EZA_COLORS="reset:di=1;34:ln=36:ex=32:da=2;37:ur=90:uw=90:ux=90:gr=90:gw=90:gx=90:tr=90:tw=90:tx=90"
+alias ls='eza --group-directories-first'
+alias ll='eza -la --group-directories-first --git'
+alias la='eza -a --group-directories-first'
+alias lt='eza --tree --level=2'
+alias cat='bat --paging=never'
+export MANROFFOPT="-c"
+export MANPAGER="sh -c 'col -bx | bat -l man -p'"
+df() {
+  if [[ $# -eq 0 && -t 1 ]] && command -v duf >/dev/null 2>&1; then
+    duf
+  else
+    command df "$@"
+  fi
+}
+diff() {
+  if [[ $# -eq 2 && -t 1 && -f "$1" && -f "$2" ]] && command -v delta >/dev/null 2>&1; then
+    delta "$1" "$2"
+  else
+    command diff "$@"
+  fi
+}
+# <<< rice-cli <<<
+
+
+
+
+
 # >>> rice-tui >>>
 export FZF_DEFAULT_OPTS="--color=bg+:#283457,bg:#1a1b26,spinner:#9ece6a,hl:#7aa2f7,fg:#c0caf5,header:#7aa2f7,info:#7dcfff,pointer:#7dcfff,marker:#9ece6a,fg+:#c0caf5,prompt:#7aa2f7,hl+:#7dcfff --border=rounded --height=45% --layout=reverse"
+
+if command -v zoxide >/dev/null 2>&1; then
+  export _ZO_FZF_OPTS="$FZF_DEFAULT_OPTS --preview 'eza -la --color=always {2..} 2>/dev/null || ls -la {2..}'"
+  eval "$(zoxide init bash --cmd cd)"
+fi
+
 find() {
   if [[ $# -eq 0 && -t 0 && -t 1 ]] && command -v fzf >/dev/null 2>&1; then
-    local sel
-    sel="$(command find . -mindepth 1 \( -name .git -o -name node_modules -o -name target \) -prune -o -print 2>/dev/null | sed 's|^\./||' | fzf --exact --tiebreak=end,length --preview 'if [ -d {} ]; then eza -la --color=always {} 2>/dev/null || ls -la {}; else bat --color=always --style=numbers --line-range :120 {} 2>/dev/null || head -n 120 {}; fi' || true)"
-    if [[ -d "$sel" ]]; then
+    local out key sel
+    if command -v fd >/dev/null 2>&1; then
+      out="$(fd --hidden --follow --exclude .git --exclude node_modules --exclude target 2>/dev/null | fzf --exact --tiebreak=end,length --expect=ctrl-p --header='Enter: zed/cd | Ctrl-P: print path' --preview 'if [ -d {} ]; then eza -la --color=always {} 2>/dev/null || ls -la {}; else bat --color=always --style=numbers --line-range :120 {} 2>/dev/null || head -n 120 {}; fi' || true)"
+    else
+      out="$(command find . -mindepth 1 \( -name .git -o -name node_modules -o -name target \) -prune -o -print 2>/dev/null | sed 's|^\./||' | fzf --exact --tiebreak=end,length --expect=ctrl-p --header='Enter: zed/cd | Ctrl-P: print path' --preview 'if [ -d {} ]; then eza -la --color=always {} 2>/dev/null || ls -la {}; else bat --color=always --style=numbers --line-range :120 {} 2>/dev/null || head -n 120 {}; fi' || true)"
+    fi
+    key="$(head -n1 <<< "$out")"
+    sel="$(sed -n '2p' <<< "$out")"
+    [[ -z "$sel" ]] && return 0
+    if [[ "$key" == "ctrl-p" ]]; then
+      printf '%s\n' "$sel"
+    elif [[ -d "$sel" ]]; then
       builtin cd -- "$sel"
-    elif [[ -n "$sel" ]]; then
+    elif command -v zed >/dev/null 2>&1; then
+      zed "$sel"
+    else
       printf '%s\n' "$sel"
     fi
   else
     command find "$@"
   fi
 }
-# <<< rice-tui <<<
 
-# Avoid ksshaskpass/KWallet hangs during git/ssh operations on KDE Plasma
+unalias grep 2>/dev/null || true
+grep() {
+  if [[ $# -eq 0 && -t 0 && -t 1 ]] && command -v rg >/dev/null 2>&1 && command -v fzf >/dev/null 2>&1; then
+    local out key sel file line
+    out="$(rg --color=always --line-number --no-heading --smart-case "" 2>/dev/null \
+      | fzf --ansi --delimiter : --expect=ctrl-p --header='Enter: zed file:line | Ctrl-P: print' \
+        --preview 'bat --color=always --style=numbers --highlight-line {2} {1} 2>/dev/null || head -n 120 {1}' \
+        --preview-window '+{2}/2' || true)"
+    key="$(head -n1 <<< "$out")"
+    sel="$(sed -n '2p' <<< "$out")"
+    [[ -z "$sel" ]] && return 0
+    if [[ "$key" == "ctrl-p" ]] || ! command -v zed >/dev/null 2>&1; then
+      printf '%s\n' "$sel"
+    else
+      file="${sel%%:*}"
+      line="${sel#*:}"
+      line="${line%%:*}"
+      zed "${file}:${line}"
+    fi
+  else
+    command grep --color=auto "$@"
+  fi
+}
+
+du() {
+  if [[ $# -eq 0 && -t 0 && -t 1 ]] && command -v gdu >/dev/null 2>&1; then
+    gdu
+  else
+    command du "$@"
+  fi
+}
+
+kill() {
+  if [[ $# -eq 0 && -t 0 && -t 1 ]] && command -v fzf >/dev/null 2>&1; then
+    local pids pid
+    pids="$(ps -u "${USER:-$(id -un)}" -o pid=,pcpu=,pmem=,comm=,args= --sort=-pcpu | fzf -m --header='Select process(es) to kill (Tab: multi-select)' | awk '{print $1}' || true)"
+    while IFS= read -r pid; do
+      [[ -n "$pid" ]] && builtin kill "$pid"
+    done <<< "$pids"
+  else
+    builtin kill "$@"
+  fi
+}
+
+ps() {
+  if [[ $# -eq 0 && -t 1 ]] && command -v procs >/dev/null 2>&1; then
+    procs
+  else
+    command ps "$@"
+  fi
+}
+
+systemctl() {
+  if [[ $# -eq 0 && -t 0 && -t 1 ]] && command -v fzf >/dev/null 2>&1; then
+    local out key unit
+    out="$(command systemctl list-units --type=service --all --no-legend --no-pager 2>/dev/null \
+      | sed 's/^[[:space:]●]*//' \
+      | fzf --expect=ctrl-l,ctrl-r --header='Enter: status | Ctrl-L: logs | Ctrl-R: restart' --preview 'SYSTEMD_COLORS=1 systemctl status {1} --no-pager 2>/dev/null' || true)"
+    key="$(head -n1 <<< "$out")"
+    unit="$(sed -n '2p' <<< "$out" | awk '{print $1}')"
+    [[ -z "$unit" ]] && return 0
+    case "$key" in
+      ctrl-l) journalctl -u "$unit" -n 50 --no-pager ;;
+      ctrl-r) sudo systemctl restart "$unit" && command systemctl status "$unit" --no-pager ;;
+      *)      command systemctl status "$unit" ;;
+    esac
+  else
+    command systemctl "$@"
+  fi
+}
+
+git() {
+  if [[ $# -eq 1 && -t 0 && -t 1 ]] && command -v fzf >/dev/null 2>&1; then
+    case "$1" in
+      log)
+        local out key hash
+        out="$(command git log --oneline --decorate --color=always 2>/dev/null \
+          | fzf --ansi --no-sort --expect=ctrl-p --header='Enter: show commit | Ctrl-P: print hash' \
+            --preview 'git show --color=always {1} | (delta --paging=never 2>/dev/null || cat)' || true)"
+        key="$(head -n1 <<< "$out")"
+        hash="$(sed -n '2p' <<< "$out" | awk '{print $1}')"
+        [[ -z "$hash" ]] && return 0
+        if [[ "$key" == "ctrl-p" ]]; then
+          printf '%s\n' "$hash"
+        else
+          command git show "$hash"
+        fi
+        return
+        ;;
+      switch|checkout)
+        local branch
+        branch="$(command git branch --all --color=never 2>/dev/null \
+          | sed 's/^[* ]*//' | command grep -v -- '->' \
+          | fzf --header='Enter: switch branch' \
+            --preview 'git log --oneline --decorate --color=always -n 20 {} 2>/dev/null' || true)"
+        [[ -z "$branch" ]] && return 0
+        command git "$1" "${branch#remotes/origin/}"
+        return
+        ;;
+    esac
+  fi
+  command git "$@"
+}
+
+docker() {
+  if [[ $# -eq 1 && -t 0 && -t 1 ]] && command -v fzf >/dev/null 2>&1; then
+    case "$1" in
+      logs)
+        local cid
+        cid="$(command docker ps --format '{{.Names}}\t{{.Image}}\t{{.Status}}' 2>/dev/null \
+          | fzf --header='Enter: follow logs' \
+            --preview 'docker logs --tail 40 {1} 2>&1' \
+          | awk '{print $1}' || true)"
+        [[ -z "$cid" ]] && return 0
+        command docker logs -f "$cid"
+        return
+        ;;
+      exec)
+        local cid
+        cid="$(command docker ps --format '{{.Names}}\t{{.Image}}\t{{.Status}}' 2>/dev/null \
+          | fzf --header='Enter: shell into container' \
+            --preview 'docker inspect --format "Image: {{.Config.Image}}\nState: {{.State.Status}}\nPorts: {{.NetworkSettings.Ports}}" {1} 2>/dev/null' \
+          | awk '{print $1}' || true)"
+        [[ -z "$cid" ]] && return 0
+        command docker exec -it "$cid" sh -c 'command -v bash >/dev/null 2>&1 && exec bash || exec sh'
+        return
+        ;;
+    esac
+  fi
+  command docker "$@"
+}
+# <<< rice-tui <<<
+# >>> workspace-workflow >>>
+if command -v direnv >/dev/null 2>&1; then
+  eval "$(direnv hook bash)"
+fi
+
+health() {
+  local ws="/home/ardaaras/antigravity"
+  local rc=0
+  local out
+
+  if out="$(python3 "$ws/scripts/vault_doctor.py" 2>&1)"; then
+    printf '\033[32m[OK]\033[0m   vault_doctor\n'
+  else
+    printf '\033[31m[FAIL]\033[0m vault_doctor\n%s\n' "$out"
+    rc=1
+  fi
+
+  if out="$(python3 "$ws/scripts/agent_doctor.py" audit-security 2>&1)"; then
+    printf '\033[32m[OK]\033[0m   agent_doctor (security)\n'
+  else
+    printf '\033[31m[FAIL]\033[0m agent_doctor (security)\n%s\n' "$out"
+    rc=1
+  fi
+
+  if out="$(python3 "$ws/scripts/agent_doctor.py" audit-tokens 2>&1)"; then
+    printf '\033[32m[OK]\033[0m   agent_doctor (tokens)\n'
+  else
+    printf '\033[31m[FAIL]\033[0m agent_doctor (tokens)\n%s\n' "$out"
+    rc=1
+  fi
+
+  if systemctl --user is-active --quiet notes-reports-backup.timer 2>/dev/null; then
+    printf '\033[32m[OK]\033[0m   notes-reports-backup.timer\n'
+  else
+    printf '\033[31m[FAIL]\033[0m notes-reports-backup.timer (inactive)\n'
+    rc=1
+  fi
+
+  return "$rc"
+}
+# <<< workspace-workflow <<<
 unset SSH_ASKPASS GIT_ASKPASS
+
+# >>> rei-terminal >>>
+alias ff='fastfetch'
+if grep -q '^ColorScheme=ReiAyanami$' "$HOME/.config/kdeglobals" 2>/dev/null; then
+  export FZF_DEFAULT_OPTS="--color=bg+:#1e334f,bg:#0d111a,spinner:#6fd6c8,hl:#88c9f2,fg:#e6edf7,header:#e03e52,info:#a6dcff,pointer:#e03e52,marker:#e03e52,fg+:#f4f8ff,prompt:#88c9f2,hl+:#a6dcff,border:#385173 --border=rounded --height=45% --layout=reverse"
+  export _ZO_FZF_OPTS="$FZF_DEFAULT_OPTS --preview 'eza -la --color=always {2..} 2>/dev/null || ls -la {2..}'"
+  if [[ $- == *i* && -t 1 ]]; then
+    printf '\033[38;2;224;62;82m[EVA-00]\033[0m \033[38;2;136;201;242mTOKYO-3 // MAGI ONLINE\033[0m \033[38;2;99;119;148m:: SYNC 98.4%%\033[0m\n'
+  fi
+fi
+# <<< rei-terminal <<<
+
+# >>> battery-shortcuts >>>
+alias bat100='asusctl battery oneshot 100 && echo "Battery set to one-shot 100% charge."'
+alias bat80='asusctl battery limit 80 && echo "Battery charge limit set to 80%."'
+alias bat='asusctl battery info'
+
+pcstatus() {
+  echo "=== POWER & PROFILE ==="
+  tuned-adm active 2>/dev/null
+  asusctl profile get 2>/dev/null | tr -s '\n'
+  asusctl battery info 2>/dev/null
+  echo "=== POWER & TEMP LIMITS ==="
+  asusctl armoury list 2>/dev/null | grep -E "ppt_pl1_spl|ppt_pl2_sppt|nv_temp_target|current:" | grep -B0 -A1 -E "ppt_pl1_spl|ppt_pl2_sppt|nv_temp_target" | grep -v "^--$"
+  echo "=== LIVE TEMP & POWER ==="
+  printf "CPU: %s | %s\n" \
+    "$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null)" \
+    "$(sensors 2>/dev/null | awk '/Tctl:/{print $2; exit}')"
+  nvidia-smi --query-gpu=name,temperature.gpu,power.draw,pstate --format=csv,noheader 2>/dev/null
+  echo "=== DISPLAY ==="
+  kscreen-doctor -o 2>/dev/null | grep -E "1920x1080|Vrr:"
+}
+# <<< battery-shortcuts <<<
+
+# >>> bluetooth-shortcuts >>>
+btfix() {
+  local mac="${1:-3C:B0:ED:E2:D6:C7}"
+  bluetoothctl power off && sleep 1 && bluetoothctl power on && sleep 1 && bluetoothctl connect "$mac"
+}
+
+buds() {
+  local mac="3C:B0:ED:E2:D6:C7"
+  bluetoothctl connect "$mac" 2>/dev/null || btfix "$mac"
+}
+# <<< bluetooth-shortcuts <<<
+
+# >>> gaming-theme-shortcuts >>>
+alias steam-theme-fix='(pgrep -x steam >/dev/null && steam -shutdown 2>/dev/null && sleep 2); bash /home/ardaaras/antigravity/scripts/rice/gaming-rice.sh'
+# <<< gaming-theme-shortcuts <<<

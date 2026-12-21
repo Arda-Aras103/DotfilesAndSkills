@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="tnGlove" x1="20" y1="10" x2="92" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#292e42"/>
+      <stop offset="65%" stop-color="#1f2335"/>
+      <stop offset="100%" stop-color="#16161e"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Neon cyan click ring around fingertip hotspot (34, 10) -->
+  <path d="M 19 19 A 17 17 0 0 1 25 4" fill="none" stroke="#16161e" stroke-width="6" stroke-linecap="round"/>
+  <path d="M 43 4 A 17 17 0 0 1 49 19" fill="none" stroke="#16161e" stroke-width="6" stroke-linecap="round"/>
+  <path d="M 19 19 A 17 17 0 0 1 25 4" fill="none" stroke="#7dcfff" stroke-width="3" stroke-linecap="round"/>
+  <path d="M 43 4 A 17 17 0 0 1 49 19" fill="none" stroke="#7dcfff" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Outer ink silhouette + Neon Blue inner outline -->
+  <path d="
+    M 34 10
+    C 40 10, 44 15, 44 22
+    L 44 46
+    C 47 43, 55 43, 58 48
+    C 62 45, 70 46, 73 52
+    C 78 50, 86 53, 87 61
+    L 87 79
+    C 87 90, 82 99, 77 104
+    L 77 116
+    L 33 116
+    L 33 102
+    C 26 95, 16 80, 12 72
+    C 9 66, 13 59, 19 60
+    C 22 61, 24 63, 24 63
+    L 24 22
+    C 24 15, 28 10, 34 10 Z"
+    fill="url(#tnGlove)"
+    stroke="#16161e"
+    stroke-width="8"
+    stroke-linejoin="round"
+    stroke-linecap="round"/>
+
+  <!-- Crisp Tokyo Night Blue neon rim inside silhouette -->
+  <path d="
+    M 34 11.5
+    C 39 11.5, 42.5 16, 42.5 22
+    L 42.5 47
+    C 46 44.5, 53.5 44.5, 56.5 49
+    C 60.5 46.5, 68 47.5, 71.5 53
+    C 76.5 51.5, 84 54, 85 61.5
+    L 85 79
+    C 85 89, 80.5 97.5, 75.5 102.5
+    L 75.5 114
+    L 34.5 114
+    L 34.5 101
+    C 27.5 94, 18 79.5, 14 71.5
+    C 11.5 66.5, 14.5 61.5, 19.5 62
+    C 22.5 62.5, 25.5 65, 25.5 65
+    L 25.5 22
+    C 25.5 16, 29 11.5, 34 11.5 Z"
+    fill="none"
+    stroke="#7aa2f7"
+    stroke-width="3"
+    stroke-linejoin="round"
+    stroke-linecap="round"/>
+
+  <!-- Cyber-glove circuit & knuckle lines -->
+  <g stroke="#7aa2f7" stroke-width="2.8" stroke-linecap="round">
+    <line x1="44" y1="47" x2="44" y2="62"/>
+    <line x1="58" y1="49" x2="58" y2="64"/>
+    <line x1="73" y1="53" x2="73" y2="67"/>
+  </g>
+  <path d="M 38 75 L 72 75" stroke="#7dcfff" stroke-width="3" stroke-linecap="round"/>
+  <rect x="37" y="102" width="36" height="5.5" rx="1.5" fill="#bb9af7"/>
+  <circle cx="34" cy="14" r="3" fill="#7dcfff"/>
+</svg>

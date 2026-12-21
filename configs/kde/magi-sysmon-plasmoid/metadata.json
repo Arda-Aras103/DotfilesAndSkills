@@ -1,0 +1,20 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "X-Plasma-API": "declarativeappletscript",
+  "X-Plasma-API-Minimum-Version": "6.0",
+  "X-Plasma-MainScript": "ui/main.qml",
+  "KPlugin": {
+    "Id": "org.kde.plasma.magisys",
+    "Name": "MAGI System Monitor",
+    "Description": "Minimal Evangelion MAGI (MELCHIOR/BALTHASAR/CASPER) CPU, RAM, and GPU/Temp desktop monitor for KDE Plasma 6.",
+    "Category": "System Information",
+    "Icon": "utilities-system-monitor",
+    "Version": "1.0.0",
+    "License": "MIT",
+    "Authors": [
+      {
+        "Name": "Arda Aras Cavdur"
+      }
+    ]
+  }
+}

@@ -41,15 +41,6 @@
       }
     ]
   },
-  "deadline-watch": {
-    "SessionStart": [
-      {
-        "type": "command",
-        "command": "python3 ./session_start_context.py",
-        "timeout": 5
-      }
-    ]
-  },
   "friction-telemetry": {
     "PostToolUse": [
       {

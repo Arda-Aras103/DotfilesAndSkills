@@ -57,7 +57,7 @@ _DANGEROUS_RM_ROOTS = {
     "/sys",
     "/proc",
     "/dev",
-    "/workspace", "/home/ardaaras/antigravity/workspace", "/home/ardaaras/agy-docker/workspace",
+    "/workspace", "/home/ardaaras/antigravity", "/home/ardaaras/agy-docker/workspace",
 }
 
 _PROTECTED_GLOB_PARENTS = {
@@ -67,7 +67,7 @@ _PROTECTED_GLOB_PARENTS = {
     "/usr",
     "/var",
     "/boot",
-    "/workspace", "/home/ardaaras/antigravity/workspace", "/home/ardaaras/agy-docker/workspace",
+    "/workspace", "/home/ardaaras/antigravity", "/home/ardaaras/agy-docker/workspace",
 }
 
 _FORK_BOMB_RE = re.compile(r":\(\)\s*\{[^}]*:\s*\|\s*:[^}]*\}")

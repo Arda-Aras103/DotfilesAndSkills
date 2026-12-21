@@ -175,7 +175,7 @@ do_rm "$HOME/.npm/_cacache"
 
 echo "=== [2/6] Broken Symlink Repair ==="
 yt_dl_link="$HOME/.local/bin/yt-dl"
-yt_dl_new_target="$HOME/antigravity/workspace/.agents/skills/media-web-archiver/scripts/download.sh"
+yt_dl_new_target="$HOME/antigravity/.agents/skills/media/scripts/download.sh"
 if [[ -L "$yt_dl_link" && ! -e "$yt_dl_link" ]]; then
   old_target="$(readlink "$yt_dl_link")"
   if [[ -e "$yt_dl_new_target" ]]; then
@@ -404,14 +404,14 @@ EOF
   fi
 fi
 
-echo "=== [6/6] Consolidate Markdown Notes (~/Documents -> ~/notes) ==="
-if [[ -d "$HOME/notes" ]]; then
+echo "=== [6/6] Consolidate Markdown Notes (~/Documents -> ~/antigravity/notes) ==="
+if [[ -d "$HOME/antigravity/notes" ]]; then
   for md_name in \
     "aspire_leaders_program_complete_course_materials_rubrics_summary.md" \
     "casio_a158wa_1df_zellik_zeti.md" \
     "yurt_ya_am_spor_ve_b_t_e_rehberi.md"; do
     if [[ -f "$HOME/Documents/$md_name" ]]; then
-      do_move "$HOME/Documents/$md_name" "$HOME/notes/$md_name"
+      do_move "$HOME/Documents/$md_name" "$HOME/antigravity/notes/$md_name"
     fi
   done
 fi

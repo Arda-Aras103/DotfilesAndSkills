@@ -146,6 +146,11 @@
     },
     {
       "action": "shell",
+      "resource": "rm -rf /home/ardaaras/antigravity*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
       "resource": "git push*",
       "effect": "deny"
     },

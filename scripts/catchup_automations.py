@@ -15,12 +15,11 @@ from zoneinfo import ZoneInfo
 
 DEFAULT_JOBS = (
     "weekly-reports-sync",
-    "weekly-ultrareport-diff-sync",
     "monthly-term-window-sweep",
 )
 
 DEFAULT_GEMINI_DIR = Path.home() / ".gemini"
-DEFAULT_STATE_PATH = Path("/home/ardaaras/antigravity/workspace/configs/catchup-state.json")
+DEFAULT_STATE_PATH = Path("/home/ardaaras/antigravity/configs/state/catchup-state.json")
 DEFAULT_TZ = "Europe/Istanbul"
 
 

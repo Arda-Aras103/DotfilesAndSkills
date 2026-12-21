@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Syncs /workspace dotfiles, configs, skills, hooks, and scripts into DotfilesAndSkills,
+# Syncs ~/antigravity dotfiles, configs, skills, hooks, and scripts into DotfilesAndSkills,
 # runs secret/JSON hygiene checks, and optionally commits & pushes.
 #
 # Usage:
@@ -141,6 +141,7 @@ hook_files = {
     "preinvocation_feedback.py",
     "stop_verification_gate.py",
     "session_start_context.py",
+    "friction_logger.py",
 }
 for f in sorted(hook_files):
     shutil.copy2(ws / "scripts" / f, hooks_dst / f)
@@ -162,6 +163,14 @@ for p in sorted((ws / "scripts").iterdir()):
     if p.name in exclude_scripts or p.name.startswith("test_"):
         continue
     shutil.copy2(p, scripts_dst / p.name)
+
+rice_src = ws / "scripts" / "rice"
+if rice_src.is_dir():
+    rice_dst = scripts_dst / "rice"
+    rice_dst.mkdir(exist_ok=True)
+    for p in sorted(rice_src.iterdir()):
+        if p.is_file():
+            shutil.copy2(p, rice_dst / p.name)
 
 # 6. Hygiene & validation checks (before git add -A)
 secret_pat = re.compile(

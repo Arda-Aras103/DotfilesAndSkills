@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bladeEdge" x1="5" y1="5" x2="88" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e0f4ff"/>
+      <stop offset="40%" stop-color="#7dcfff"/>
+      <stop offset="100%" stop-color="#7aa2f7"/>
+    </linearGradient>
+    <linearGradient id="bladeSpine" x1="16" y1="16" x2="86" y2="86" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3b4261"/>
+      <stop offset="100%" stop-color="#1a1b26"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Katana blade + tsuba + tsuka dark outline -->
+  <g stroke="#16161e" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Blade body with razor kissaki tip at (5,5) -->
+    <path d="M 5 5 L 26 11 L 89 74 L 74 89 L 11 26 Z"
+          fill="url(#bladeEdge)" stroke-width="7"/>
+    <!-- Geometric Cyber-Tsuba (guard) -->
+    <polygon points="90,62 99,71 71,99 62,90"
+             fill="#24283b" stroke-width="6.5"/>
+    <!-- Tsuka (handle) -->
+    <path d="M 88 78 L 118 108 C 122 112, 122 117, 118 120 C 115 123, 110 123, 106 119 L 78 88 Z"
+          fill="#1a1b26" stroke-width="6.5"/>
+  </g>
+
+  <!-- Darker steel spine along the top-right half of the blade -->
+  <path d="M 14 14 L 25 14 L 84 73 L 79 78 Z" fill="url(#bladeSpine)"/>
+  <!-- Glowing cyan neon edge line -->
+  <path d="M 7 7 L 75 84" stroke="#c0ebff" stroke-width="3.2" stroke-linecap="round"/>
+
+  <!-- Cyber-Tsuba neon accent -->
+  <polygon points="90,65 96,71 71,96 65,90" fill="none" stroke="#bb9af7" stroke-width="2.5"/>
+
+  <!-- Tsuka diamond wrap (ito) -->
+  <g stroke="#7aa2f7" stroke-width="3.2" stroke-linecap="round">
+    <line x1="87" y1="92" x2="94" y2="85"/>
+    <line x1="94" y1="99" x2="101" y2="92"/>
+    <line x1="101" y1="106" x2="108" y2="99"/>
+  </g>
+  <!-- Pommel (kashira) crimson-pink accent -->
+  <circle cx="114" cy="114" r="4" fill="#f7768e"/>
+</svg>

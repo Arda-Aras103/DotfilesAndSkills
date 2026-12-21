@@ -1,0 +1,58 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": {
+    "type": "kitty",
+    "source": "~/.config/fastfetch/logos/rei-ayanami.png",
+    "width": 26,
+    "padding": {
+      "top": 1,
+      "left": 1,
+      "right": 3
+    }
+  },
+  "display": {
+    "separator": " :: ",
+    "color": {
+      "keys": "38;2;136;201;242",
+      "title": "38;2;224;62;82"
+    }
+  },
+  "modules": [
+    "title",
+    {
+      "type": "custom",
+      "format": "\u001b[38;2;224;62;82m├─\u001b[38;2;136;201;242m [EVA-00 // MAGI SYSTEM] \u001b[38;2;56;81;115m────────────\u001b[0m"
+    },
+    "os",
+    "kernel",
+    "uptime",
+    "packages",
+    "shell",
+    "de",
+    "wm",
+    "terminal",
+    {
+      "type": "custom",
+      "format": "\u001b[38;2;224;62;82m├─\u001b[38;2;136;201;242m [PLUGSUIT // HARDWARE] \u001b[38;2;56;81;115m────────────\u001b[0m"
+    },
+    "cpu",
+    "gpu",
+    "memory",
+    {
+      "type": "disk",
+      "key": "Disk (/)",
+      "folders": "/"
+    },
+    {
+      "type": "custom",
+      "format": "\u001b[38;2;224;62;82m├─\u001b[38;2;136;201;242m [FIRST CHILD // THEME] \u001b[38;2;56;81;115m─────────────\u001b[0m"
+    },
+    "cursor",
+    "terminalfont",
+    {
+      "type": "colors",
+      "key": "Sync",
+      "symbol": "circle"
+    }
+  ]
+}
