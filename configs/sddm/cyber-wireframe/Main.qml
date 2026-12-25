@@ -40,12 +40,12 @@ Rectangle {
         return Image.AlignHCenter;
     }
 
-    readonly property color bgColor: cfgStr("BackgroundColor", "#f5eccd")
-    readonly property color fgColor: cfgStr("ForegroundColor", "#282726")
-    readonly property color pillColor: cfgStr("PillColor", "#cfc7ab")
-    readonly property color shadeColor: cfgStr("AccentShade", "#eadbb6")
-    readonly property color wireColor: cfgStr("WireframeColor", "#282726")
-    readonly property color errColor: cfgStr("ErrorColor", "#8c2f27")
+    readonly property color bgColor: cfgStr("BackgroundColor", "#1a1b26")
+    readonly property color fgColor: cfgStr("ForegroundColor", "#c0caf5")
+    readonly property color pillColor: cfgStr("PillColor", "#24283b")
+    readonly property color shadeColor: cfgStr("AccentShade", "#16161e")
+    readonly property color wireColor: cfgStr("WireframeColor", "#7aa2f7")
+    readonly property color errColor: cfgStr("ErrorColor", "#f7768e")
     readonly property string uiFont: cfgStr("FontFamily", "JetBrainsMono Nerd Font")
     readonly property bool use24Hour: cfgBool("Clock24Hour", true)
     readonly property bool showDayHeader: cfgBool("ShowDayHeader", true)

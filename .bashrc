@@ -245,7 +245,6 @@ diff() {
 
 
 # >>> rice-tui >>>
-export FZF_DEFAULT_OPTS="--color=bg+:#283457,bg:#1a1b26,spinner:#9ece6a,hl:#7aa2f7,fg:#c0caf5,header:#7aa2f7,info:#7dcfff,pointer:#7dcfff,marker:#9ece6a,fg+:#c0caf5,prompt:#7aa2f7,hl+:#7dcfff --border=rounded --height=45% --layout=reverse"
 
 if command -v zoxide >/dev/null 2>&1; then
   export _ZO_FZF_OPTS="$FZF_DEFAULT_OPTS --preview 'eza -la --color=always {2..} 2>/dev/null || ls -la {2..}'"
@@ -419,21 +418,21 @@ health() {
   local rc=0
   local out
 
-  if out="$(python3 "$ws/scripts/vault_doctor.py" 2>&1)"; then
+  if out="$(python3 "$ws/scripts/notes/vault_doctor.py" 2>&1)"; then
     printf '\033[32m[OK]\033[0m   vault_doctor\n'
   else
     printf '\033[31m[FAIL]\033[0m vault_doctor\n%s\n' "$out"
     rc=1
   fi
 
-  if out="$(python3 "$ws/scripts/agent_doctor.py" audit-security 2>&1)"; then
+  if out="$(python3 "$ws/scripts/agent/agent_doctor.py" audit-security 2>&1)"; then
     printf '\033[32m[OK]\033[0m   agent_doctor (security)\n'
   else
     printf '\033[31m[FAIL]\033[0m agent_doctor (security)\n%s\n' "$out"
     rc=1
   fi
 
-  if out="$(python3 "$ws/scripts/agent_doctor.py" audit-tokens 2>&1)"; then
+  if out="$(python3 "$ws/scripts/agent/agent_doctor.py" audit-tokens 2>&1)"; then
     printf '\033[32m[OK]\033[0m   agent_doctor (tokens)\n'
   else
     printf '\033[31m[FAIL]\033[0m agent_doctor (tokens)\n%s\n' "$out"
@@ -495,8 +494,32 @@ buds() {
   local mac="3C:B0:ED:E2:D6:C7"
   bluetoothctl connect "$mac" 2>/dev/null || btfix "$mac"
 }
+
+usb-share() {
+  if ! command -v adb >/dev/null 2>&1; then
+    echo "Eksik araç: adb -> sudo dnf install -y android-tools" >&2
+    return 1
+  fi
+  GNIREHTET_APK="$HOME/.local/opt/gnirehtet/gnirehtet.apk" "$HOME/.local/opt/gnirehtet/gnirehtet" run "$@"
+}
 # <<< bluetooth-shortcuts <<<
 
 # >>> gaming-theme-shortcuts >>>
 alias steam-theme-fix='(pgrep -x steam >/dev/null && steam -shutdown 2>/dev/null && sleep 2); bash /home/ardaaras/antigravity/scripts/rice/gaming-rice.sh'
 # <<< gaming-theme-shortcuts <<<
+[ -f ~/.config/gemini-api/env ] && source ~/.config/gemini-api/env
+
+# >>> rice-fzf >>>
+[[ -f "$HOME/.config/fzf/theme.sh" ]] && source "$HOME/.config/fzf/theme.sh"
+# <<< rice-fzf <<<
+
+# >>> kzapret-on-demand >>>
+kz() {
+  case "${1:-tui}" in
+    tui|"") kztop ;;
+    panel)  systemctl --user start kzapret-panel.service && xdg-open "http://127.0.0.1:48922/" >/dev/null 2>&1 & ;;
+    stop)   systemctl --user stop kzapret-panel.service && echo "kzapret-panel stopped" ;;
+    *)      kz-hub "$@" ;;
+  esac
+}
+# <<< kzapret-on-demand <<<

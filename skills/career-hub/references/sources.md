@@ -22,7 +22,7 @@ Always open the live official program or company apply page before listing an it
 - Open Source & Fellowships: LFX Mentorship (`mentorship.lfx.linuxfoundation.org`), Google Summer of Code (`summerofcode.withgoogle.com`), Outreachy (`outreachy.org`), MLH Fellowship (`fellowship.mlh.io`).
 - Dated Student Vouchers & Cloud Credits (active/dated campaigns only—skip generic always-open courses): AWS Builder Center Student Rewards, Microsoft Learn / Fabric Certification Vouchers, CNCF / Kubernetes / HashiCorp / Google Cloud student voucher campaigns.
 
-## 5. `reports/career.md` Output Schema
+## 5. `notes/30-reports/career.md` Output Schema
 
 ```markdown
 # Kariyer

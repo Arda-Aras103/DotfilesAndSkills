@@ -1,6 +1,9 @@
 {
   "defaults": {
-    "defaultLibraries": "er;general",
+    "defaultLibraries": "er;general;aws4",
+    "defaultCustomLibraries": [
+      "S%2Fhome%2Fardaaras%2Fantigravity%2Fconfigs%2Fdrawio%2Faws-containers-nobug.xml"
+    ],
     "expandLibraries": false,
     "sidebarWidth": 260,
 

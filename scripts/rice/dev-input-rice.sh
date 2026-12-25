@@ -32,6 +32,7 @@ if [[ -f "$HOME/.config/kcminputrc" && ! -f "$HOME/.config/kcminputrc.rice.bak" 
 fi
 kwriteconfig6 --file kcminputrc --group Keyboard --key RepeatDelay 250 --notify
 kwriteconfig6 --file kcminputrc --group Keyboard --key RepeatRate 45 --notify
+kwriteconfig6 --file kcminputrc --group Keyboard --key NumLock 0 --notify
 kcminit keyboard >/dev/null 2>&1 || true
 
 echo "Done. (If keyboard repeat rate does not apply immediately, it will take effect on next login.)"

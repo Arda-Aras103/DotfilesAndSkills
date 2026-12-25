@@ -28,7 +28,7 @@ Combines daily active speaking/writing drills (`notes/40-english/english-tracker
 1. Read `references/template.md` and existing headwords in `notes/40-english/vocabulary.md`; skip duplicates (report them) and fix typos.
 2. Add IPA (`/UK/` and `/US/` if distinct), POS, Turkish meanings + inline examples, collocation, and natural context sentence + TR translation.
 3. Run:
-   - `python3 scripts/build_vocab.py --normalize`
+   - `python3 scripts/notes/build_vocab.py --normalize`
    - `python3 .agents/skills/english/scripts/validate_dict.py notes/40-english/vocabulary.md`
 4. **GitHub Pages Sync (`>= 50` delta):** Compare `grep -c "^## "` between `notes/40-english/vocabulary.md` and `projects/web/english-vocab/vocabulary.md`; report delta and push only at `>= 50` (or when asked).
 

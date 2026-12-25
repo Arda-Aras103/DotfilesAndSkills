@@ -14,13 +14,17 @@
     }
   },
   "display": {
-    "separator": " -> "
+    "separator": " -> ",
+    "color": {
+      "keys": "38;2;122;162;247",
+      "title": "38;2;125;207;255"
+    }
   },
   "modules": [
     "title",
     {
       "type": "custom",
-      "format": "├─────────── Software ───────────"
+      "format": "\u001b[38;2;122;162;247m├─\u001b[38;2;125;207;255m [Software] \u001b[38;2;59;66;97m─────────────────────\u001b[0m"
     },
     "os",
     "kernel",
@@ -32,7 +36,7 @@
     "terminal",
     {
       "type": "custom",
-      "format": "├─────────── Hardware ───────────"
+      "format": "\u001b[38;2;122;162;247m├─\u001b[38;2;125;207;255m [Hardware] \u001b[38;2;59;66;97m─────────────────────\u001b[0m"
     },
     "cpu",
     "gpu",
@@ -44,7 +48,7 @@
     },
     {
       "type": "custom",
-      "format": "├───────── Customization ────────"
+      "format": "\u001b[38;2;122;162;247m├─\u001b[38;2;125;207;255m [Customization] \u001b[38;2;59;66;97m────────────────\u001b[0m"
     },
     "cursor",
     "terminalfont",

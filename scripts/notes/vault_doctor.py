@@ -14,8 +14,10 @@ from typing import Any
 from urllib.parse import unquote
 
 _SCRIPTS_DIR = Path(__file__).resolve().parent
-if str(_SCRIPTS_DIR) not in sys.path:
-    sys.path.insert(0, str(_SCRIPTS_DIR))
+_HOOKS_DIR = _SCRIPTS_DIR.parent / "hooks"
+for _d in (_SCRIPTS_DIR, _HOOKS_DIR):
+    if str(_d) not in sys.path:
+        sys.path.insert(0, str(_d))
 
 from gdocs_md_to_obsidian import audit_file  # noqa: E402
 from session_start_context import (  # noqa: E402
@@ -285,7 +287,7 @@ def run_vault_doctor(root: Path, today: dt.date | None = None) -> dict[str, Any]
 def main(argv: list[str] | None = None) -> int:
     """CLI entrypoint for vault_doctor."""
     parser = argparse.ArgumentParser(description="Zero-token workspace & Obsidian vault hygiene checker")
-    parser.add_argument("--root", default=str(Path(__file__).resolve().parent.parent), help="Workspace root directory")
+    parser.add_argument("--root", default=str(Path(__file__).resolve().parents[2]), help="Workspace root directory")
     parser.add_argument("--json", action="store_true", help="Emit JSON report")
     parser.add_argument("--strict", action="store_true", help="Exit 1 if any finding is reported")
     args = parser.parse_args(argv)

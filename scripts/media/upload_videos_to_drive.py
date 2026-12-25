@@ -41,13 +41,13 @@ def run_gdrive(
     args: list[str],
     *,
     expect_json: bool = True,
-    max_retries: int = 6,
+    max_retries: int = 12,
 ) -> Any:
     cmd = [gdrive_bin, *args]
     if expect_json and "--json" not in cmd:
         cmd.append("--json")
 
-    delay = 3.0
+    delay = 10.0
     for attempt in range(1, max_retries + 1):
         proc = subprocess.run(cmd, capture_output=True, text=True)
         if proc.returncode == 0:

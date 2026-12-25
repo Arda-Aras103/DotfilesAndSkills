@@ -17,7 +17,7 @@ import threading
 from urllib.parse import urlparse
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
-WORKSPACE_DIR = SCRIPTS_DIR.parent
+WORKSPACE_DIR = SCRIPTS_DIR.parent.parent
 DEFAULT_FILTER_FILE = WORKSPACE_DIR / "configs" / "zen" / "hidden-opportunities.txt"
 FILE_LOCK = threading.Lock()
 

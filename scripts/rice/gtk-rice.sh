@@ -27,6 +27,9 @@ for ver in gtk-3.0 gtk-4.0; do
 @define-color accent_color #7aa2f7;
 @define-color accent_bg_color #7aa2f7;
 @define-color accent_fg_color #1a1b26;
+@define-color destructive_color #f7768e;
+@define-color destructive_bg_color #f7768e;
+@define-color destructive_fg_color #16161e;
 @define-color window_bg_color #1a1b26;
 @define-color window_fg_color #c0caf5;
 @define-color view_bg_color #1a1b26;

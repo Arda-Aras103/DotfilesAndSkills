@@ -24,7 +24,7 @@ from hook_common import (
     read_hook_payload,
 )
 
-WORKSPACE_ROOT = Path(__file__).resolve().parent.parent
+WORKSPACE_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_LOG_PATH = WORKSPACE_ROOT / "logs" / "agent-friction.jsonl"
 MAX_LOG_LINES = 2000
 TRIM_KEEP_LINES = 1000

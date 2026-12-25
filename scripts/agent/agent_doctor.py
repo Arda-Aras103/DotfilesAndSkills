@@ -1096,7 +1096,7 @@ def _format_tokens_text(report: dict[str, Any]) -> str:
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Agent Doctor CLI (security, tokens, log squeeze, code graph)")
     sub = parser.add_subparsers(dest="subcommand", required=True)
-    default_root = str(Path(__file__).resolve().parent.parent)
+    default_root = str(Path(__file__).resolve().parents[2])
 
     sec = sub.add_parser("audit-security", help="Audit skills, hooks, and MCP config for security issues")
     sec.add_argument("--root", default=default_root, help="Workspace root directory")

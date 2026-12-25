@@ -1,12 +1,12 @@
-Window.SetBackgroundTopColor(0.047, 0.039, 0.031);
-Window.SetBackgroundBottomColor(0.047, 0.039, 0.031);
+Window.SetBackgroundTopColor(0.102, 0.106, 0.149);
+Window.SetBackgroundBottomColor(0.102, 0.106, 0.149);
 
 screen_w = Window.GetWidth();
 screen_h = Window.GetHeight();
 cx = screen_w / 2;
 cy = screen_h / 2;
 
-title_img = Image.Text("SYSTEM // BOOTING", 0.933, 0.898, 0.867, 1.0, "JetBrainsMono Nerd Font Bold 14");
+title_img = Image.Text("SYSTEM // BOOTING", 0.753, 0.792, 0.961, 1.0, "JetBrainsMono Nerd Font Bold 14");
 title_sprite = Sprite(title_img);
 title_sprite.SetPosition(cx - title_img.GetWidth() / 2, cy - 36, 10);
 
@@ -39,7 +39,7 @@ fun boot_progress_cb(duration, progress) {
 Plymouth.SetBootProgressFunction(boot_progress_cb);
 
 fun display_password_cb(prompt, bullets) {
-    p_img = Image.Text(prompt, 0.757, 0.612, 0.482, 1.0, "JetBrainsMono Nerd Font 12");
+    p_img = Image.Text(prompt, 0.478, 0.635, 0.969, 1.0, "JetBrainsMono Nerd Font 12");
     prompt_sprite.SetImage(p_img);
     prompt_sprite.SetPosition(cx - p_img.GetWidth() / 2, bar_y + 34, 10);
 
@@ -47,7 +47,7 @@ fun display_password_cb(prompt, bullets) {
     for (i = 0; i < bullets; i++) {
         dots += "*";
     }
-    b_img = Image.Text(dots, 0.933, 0.898, 0.867, 1.0, "JetBrainsMono Nerd Font Bold 14");
+    b_img = Image.Text(dots, 0.753, 0.792, 0.961, 1.0, "JetBrainsMono Nerd Font Bold 14");
     bullets_sprite.SetImage(b_img);
     bullets_sprite.SetPosition(cx - b_img.GetWidth() / 2, bar_y + 60, 10);
 }

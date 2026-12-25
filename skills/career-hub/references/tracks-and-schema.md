@@ -6,9 +6,9 @@
 3. **National & Defense Student Programs:** Ulusal Staj Programı (USP), ASELSAN, TUSAŞ, HAVELSAN, Baykar, Fergani, STM, Roketsan.
 4. **TR Tech, Cloud & Backend Programs:** Trendyol, Vodafone, Softtech, İş Bankası, Commencis, Logo.
 
-Always verify hard eligibility on the **company's own official career domain** using `defuddle parse "<URL>" --md` → `browser` subagent / `./.agents/skills/media-web-archiver/scripts/archive.sh "<URL>"` for SPAs.
+Always verify hard eligibility on the **company's own official career domain** using `defuddle parse "<URL>" --md` → `browser` subagent / `./.agents/skills/media/scripts/archive.sh "<URL>"` for SPAs.
 
-## Pipeline Stages & Metrics (`reports/applications.md`)
+## Pipeline Stages & Metrics (`notes/30-reports/applications.md`)
 - Stages: `🎯 Hedef` (excluded from `Toplam Başvuru`) · `📨 Başvuruldu` · `💻 OA / Teknik Test` · `🗣️ Mülakat` · `🎉 Teklif / Kabul` · `❌ Red / İptal`.
 - Sequential IDs: `APP-XX` (submitted) and `TGT-XX` (target; promote `TGT` → `APP` on submission).
 - Formulas in `📊 Özet ve İstatistikler`:
@@ -16,7 +16,7 @@ Always verify hard eligibility on the **company's own official career domain** u
   - `Aktif Süreç`: `Başvuruldu + OA + Mülakat`
   - `Dönüş Oranı`: `(OA + Mülakat + Teklif + Red) / Toplam`
   - `İlerleme Oranı`: `(OA + Mülakat + Teklif) / Toplam`
-- Required `reports/applications.md` sections: `📊 Özet ve İstatistikler`, `⏰ Yaklaşan Tarihler ve Hatırlatıcılar` (soonest first), `🔍 Profiline Özel Önerilen Staj Stratejisi (4 Kulvar)` (if present), `📋 Kanban Panosu` (if present), `🗂️ Başvuru ve Hedef Tablosu`, `📝 Detaylı Süreç ve Mülakat Notları` (timestamped).
+- Required `notes/30-reports/applications.md` sections: `📊 Özet ve İstatistikler`, `⏰ Yaklaşan Tarihler ve Hatırlatıcılar` (soonest first), `🔍 Profiline Özel Önerilen Staj Stratejisi (4 Kulvar)` (if present), `📋 Kanban Panosu` (if present), `🗂️ Başvuru ve Hedef Tablosu`, `📝 Detaylı Süreç ve Mülakat Notları` (timestamped).
 
 ## Mode 3 — Portfolio Readiness Checklist
 - **Problem & Architecture:** Clear 1-sentence value prop + architecture/data-flow diagram.

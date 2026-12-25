@@ -101,37 +101,37 @@
     },
     {
       "action": "edit",
-      "resource": "**/scripts/pretool_safety_guard.py",
+      "resource": "**/scripts/hooks/pretool_safety_guard.py",
       "effect": "deny"
     },
     {
       "action": "edit",
-      "resource": "**/scripts/posttool_validator.py",
+      "resource": "**/scripts/hooks/posttool_validator.py",
       "effect": "deny"
     },
     {
       "action": "edit",
-      "resource": "**/scripts/hook_common.py",
+      "resource": "**/scripts/hooks/hook_common.py",
       "effect": "deny"
     },
     {
       "action": "edit",
-      "resource": "**/scripts/preinvocation_feedback.py",
+      "resource": "**/scripts/hooks/preinvocation_feedback.py",
       "effect": "deny"
     },
     {
       "action": "edit",
-      "resource": "**/scripts/stop_verification_gate.py",
+      "resource": "**/scripts/hooks/stop_verification_gate.py",
       "effect": "deny"
     },
     {
       "action": "edit",
-      "resource": "**/scripts/session_start_context.py",
+      "resource": "**/scripts/hooks/session_start_context.py",
       "effect": "deny"
     },
     {
       "action": "edit",
-      "resource": "**/scripts/opencode_worker.py",
+      "resource": "**/scripts/agent/opencode_worker.py",
       "effect": "deny"
     },
     {

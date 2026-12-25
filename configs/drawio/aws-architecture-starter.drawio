@@ -1,0 +1,38 @@
+<mxfile host="Electron">
+  <diagram name="AWS Architecture" id="aws-arch-starter">
+    <mxGraphModel dx="1800" dy="1100" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="layer_containers" value="1. Containers (Kilitle)" parent="0" />
+        <mxCell id="layer_services" value="2. Services &amp; Arrows" parent="0" />
+        <mxCell id="aws_cloud" value="AWS Cloud" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=13;fontStyle=1;container=1;dropTarget=0;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_aws_cloud_alt;strokeColor=light-dark(#232F3E,#CBD5E1);fillColor=none;verticalAlign=top;align=left;spacingLeft=32;spacingTop=4;fontColor=light-dark(#232F3E,#E2E8F0);dashed=0;strokeWidth=1.5;" vertex="1" parent="layer_containers">
+          <mxGeometry x="260" y="40" width="1320" height="900" as="geometry" />
+        </mxCell>
+        <mxCell id="region" value="Region: eu-central-1" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=1;container=1;dropTarget=0;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_region;strokeColor=#00A4A6;fillColor=none;verticalAlign=top;align=left;spacingLeft=32;spacingTop=4;fontColor=light-dark(#147EBA,#38BDF8);dashed=1;strokeWidth=1.5;" vertex="1" parent="layer_containers">
+          <mxGeometry x="300" y="90" width="1240" height="820" as="geometry" />
+        </mxCell>
+        <mxCell id="vpc" value="VPC (10.0.0.0/16)" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=1;container=1;dropTarget=0;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_vpc2;strokeColor=#8C4FFF;fillColor=none;verticalAlign=top;align=left;spacingLeft=32;spacingTop=4;fontColor=light-dark(#5B21B6,#C4B5FD);dashed=0;strokeWidth=1.5;" vertex="1" parent="layer_containers">
+          <mxGeometry x="440" y="140" width="1060" height="740" as="geometry" />
+        </mxCell>
+        <mxCell id="az1" value="Availability Zone 1 (eu-central-1a)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#147EBA;dashed=1;dashPattern=6 4;verticalAlign=top;align=center;spacingTop=4;fontStyle=1;fontColor=light-dark(#147EBA,#60A5FA);strokeWidth=1.5;fontSize=12;container=1;dropTarget=0;pointerEvents=0;collapsible=0;recursiveResize=0;" vertex="1" parent="layer_containers">
+          <mxGeometry x="500" y="190" width="960" height="290" as="geometry" />
+        </mxCell>
+        <mxCell id="az2" value="Availability Zone 2 (eu-central-1b)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#147EBA;dashed=1;dashPattern=6 4;verticalAlign=top;align=center;spacingTop=4;fontStyle=1;fontColor=light-dark(#147EBA,#60A5FA);strokeWidth=1.5;fontSize=12;container=1;dropTarget=0;pointerEvents=0;collapsible=0;recursiveResize=0;" vertex="1" parent="layer_containers">
+          <mxGeometry x="500" y="550" width="960" height="290" as="geometry" />
+        </mxCell>
+        <mxCell id="pub_sub_1" value="Public subnet" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=1;container=1;dropTarget=0;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_security_group;grStroke=0;strokeColor=#7AA116;fillColor=none;verticalAlign=top;align=left;spacingLeft=32;spacingTop=4;fontColor=light-dark(#248814,#4ADE80);dashed=0;strokeWidth=1.5;" vertex="1" parent="layer_containers">
+          <mxGeometry x="530" y="230" width="380" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="priv_sub_1" value="Private subnet" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=1;container=1;dropTarget=0;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_security_group;grStroke=0;strokeColor=#00A4A6;fillColor=none;verticalAlign=top;align=left;spacingLeft=32;spacingTop=4;fontColor=light-dark(#0E82B8,#38BDF8);dashed=0;strokeWidth=1.5;" vertex="1" parent="layer_containers">
+          <mxGeometry x="960" y="230" width="470" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="pub_sub_2" value="Public subnet" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=1;container=1;dropTarget=0;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_security_group;grStroke=0;strokeColor=#7AA116;fillColor=none;verticalAlign=top;align=left;spacingLeft=32;spacingTop=4;fontColor=light-dark(#248814,#4ADE80);dashed=0;strokeWidth=1.5;" vertex="1" parent="layer_containers">
+          <mxGeometry x="530" y="590" width="380" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="priv_sub_2" value="Private subnet" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=1;container=1;dropTarget=0;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_security_group;grStroke=0;strokeColor=#00A4A6;fillColor=none;verticalAlign=top;align=left;spacingLeft=32;spacingTop=4;fontColor=light-dark(#0E82B8,#38BDF8);dashed=0;strokeWidth=1.5;" vertex="1" parent="layer_containers">
+          <mxGeometry x="960" y="590" width="470" height="220" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

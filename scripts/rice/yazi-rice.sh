@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 YAZI_DIR="$HOME/.config/yazi"
 
 echo "[1/4] Installing yazi via COPR..."
@@ -49,7 +51,9 @@ run  = "plugin smart-enter"
 desc = "Enter the child directory, or open the file"
 EOF
 
-if [[ -d "$YAZI_DIR/flavors/tokyo-night.yazi" ]]; then
+if [[ -f "$ROOT_DIR/configs/yazi/tokyo-night.toml" ]]; then
+  cp -f "$ROOT_DIR/configs/yazi/tokyo-night.toml" "$YAZI_DIR/theme.toml"
+elif [[ -d "$YAZI_DIR/flavors/tokyo-night.yazi" ]]; then
   cat <<'EOF' > "$YAZI_DIR/theme.toml"
 [flavor]
 dark = "tokyo-night"

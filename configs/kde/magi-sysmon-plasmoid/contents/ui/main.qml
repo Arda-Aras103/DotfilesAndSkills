@@ -40,6 +40,7 @@ PlasmoidItem {
         readonly property real cpuVal: root.clampPct(cpuSensor.value)
         readonly property real memVal: root.clampPct(memSensor.value)
         readonly property real tempVal: root.clampPct(tempSensor.value)
+        readonly property real syncRatio: Math.max(0, Math.min(100, 100.0 - (cpuVal * 0.5 + memVal * 0.5) * 0.4))
         readonly property bool isAlert: (cpuVal >= 85 || tempVal >= 82)
 
         Rectangle {
@@ -144,7 +145,7 @@ PlasmoidItem {
                         Text {
                             anchors.right: parent.right
                             text: Math.round(cpuVal) + "%"
-                            color: cpuVal >= 80 ? "#e03e52" : "#e6edf7"
+                            color: cpuVal >= 80 ? "#e03e52" : (cpuVal >= 70 ? "#f0b35c" : "#e6edf7")
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 12
                             font.weight: Font.Bold
@@ -161,7 +162,8 @@ PlasmoidItem {
                             width: Math.max(3, parent.width * (cpuVal / 100.0))
                             height: parent.height
                             radius: 1
-                            color: cpuVal >= 80 ? "#e03e52" : "#88c9f2"
+                            color: cpuVal >= 80 ? "#e03e52" : (cpuVal >= 70 ? "#f0b35c" : "#88c9f2")
+                            Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
                         }
                     }
                 }
@@ -185,7 +187,7 @@ PlasmoidItem {
                         Text {
                             anchors.right: parent.right
                             text: Math.round(memVal) + "%"
-                            color: memVal >= 85 ? "#e03e52" : "#e6edf7"
+                            color: memVal >= 85 ? "#e03e52" : (memVal >= 70 ? "#f0b35c" : "#e6edf7")
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 12
                             font.weight: Font.Bold
@@ -202,7 +204,8 @@ PlasmoidItem {
                             width: Math.max(3, parent.width * (memVal / 100.0))
                             height: parent.height
                             radius: 1
-                            color: memVal >= 85 ? "#e03e52" : "#6fd6c8"
+                            color: memVal >= 85 ? "#e03e52" : (memVal >= 70 ? "#f0b35c" : "#6fd6c8")
+                            Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
                         }
                     }
                 }
@@ -226,7 +229,7 @@ PlasmoidItem {
                         Text {
                             anchors.right: parent.right
                             text: tempVal > 0 ? (Math.round(tempVal) + "°C") : "--°C"
-                            color: tempVal >= 80 ? "#e03e52" : "#a6dcff"
+                            color: tempVal >= 80 ? "#e03e52" : (tempVal >= 65 ? "#f0b35c" : "#a6dcff")
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 12
                             font.weight: Font.Bold
@@ -243,7 +246,8 @@ PlasmoidItem {
                             width: Math.max(3, parent.width * (tempVal / 100.0))
                             height: parent.height
                             radius: 1
-                            color: tempVal >= 80 ? "#e03e52" : "#a6dcff"
+                            color: tempVal >= 80 ? "#e03e52" : (tempVal >= 65 ? "#f0b35c" : "#a6dcff")
+                            Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
                         }
                     }
                 }
@@ -254,7 +258,7 @@ PlasmoidItem {
                     height: 12
                     Text {
                         anchors.left: parent.left
-                        text: "SYNC RATIO :: 98.4%"
+                        text: "SYNC RATIO :: " + syncRatio.toFixed(1) + "%"
                         color: "#637794"
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 9

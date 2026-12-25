@@ -334,7 +334,7 @@ def build_session_start_response(
         for p in (payload.get("workspacePaths") or [])
         if isinstance(p, str) and p.strip()
     ]
-    root = Path(ws_paths[0]) if ws_paths else Path(__file__).resolve().parent.parent
+    root = Path(ws_paths[0]) if ws_paths else Path(__file__).resolve().parents[2]
     ref_day = today or dt.date.today()
 
     apps_path = root / "notes/30-reports/applications.md"

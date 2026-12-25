@@ -1,0 +1,116 @@
+{
+  "channels": [
+    {
+      "name": "Fireship",
+      "handle": "@Fireship",
+      "channel_id": "UCsBjURrPoezykLs9EqgamOA",
+      "category": "digest",
+      "enabled": true
+    },
+    {
+      "name": "The PrimeTime",
+      "handle": "@ThePrimeTimeagen",
+      "channel_id": "UCUyeluBRhGPCW4rPe_UvBZQ",
+      "category": "digest",
+      "enabled": true
+    },
+    {
+      "name": "ForrestKnight",
+      "handle": "@fknight",
+      "channel_id": "UC2WHjPDvbE6O328n17ZGcfg",
+      "category": "digest",
+      "enabled": true
+    },
+    {
+      "name": "The Coding Sloth",
+      "handle": "@TheCodingSloth",
+      "channel_id": "UCxVPH8W2ayMey1-b0SY8rBQ",
+      "category": "digest",
+      "enabled": true
+    },
+    {
+      "name": "Yusuf İpek",
+      "handle": "@yusufipk",
+      "channel_id": "UCVBX2n_5egE9XuJL8NUS0Xg",
+      "category": "digest",
+      "enabled": true
+    },
+    {
+      "name": "Can Deger",
+      "handle": "@CanDeger",
+      "channel_id": "UCL1Rp1QrhuRhl-sjP5KYwhw",
+      "category": "digest",
+      "enabled": true
+    },
+    {
+      "name": "Avenox",
+      "handle": "@Avenoxai",
+      "channel_id": "UCHnYG8F-N7mhzFrJ22iEdJg",
+      "category": "digest",
+      "enabled": true
+    },
+    {
+      "name": "NetworkChuck",
+      "handle": "@NetworkChuck",
+      "channel_id": "UC9x0AN7BWHpCDHSm9NiJFJQ",
+      "category": "edu",
+      "enabled": true
+    },
+    {
+      "name": "JerryRigEverything",
+      "handle": "@JerryRigEverything",
+      "channel_id": "UCWFKCr40YwOZQx8FHU_ZqqQ",
+      "category": "visual",
+      "enabled": true
+    },
+    {
+      "name": "diinki",
+      "handle": "@diinkikot",
+      "channel_id": "UCrk2bNxxxLP-Qd77KxBJ3Xg",
+      "category": "visual",
+      "enabled": true
+    },
+    {
+      "name": "Derk",
+      "handle": "@DerkIsMeBTW",
+      "channel_id": "UCtMM2Xh3T2kHBK0PeyqM3UQ",
+      "category": "visual",
+      "enabled": true
+    },
+    {
+      "name": "Arda Mürseloğlu",
+      "handle": "@murselogluarda",
+      "channel_id": "UCRdNa8tM5U0RBSFf58nOt0Q",
+      "category": "visual",
+      "enabled": true
+    },
+    {
+      "name": "Allysun",
+      "handle": "@YourAllyhere",
+      "channel_id": "UCF9TJhw7H4_deBP_rlCYGmA",
+      "category": "visual",
+      "enabled": true
+    },
+    {
+      "name": "Enes Özen",
+      "handle": "@EnesÖzen",
+      "channel_id": "UCdNF8Mh7F69h595BpVMPFOA",
+      "category": "digest",
+      "enabled": true
+    },
+    {
+      "name": "Harun Seyhan",
+      "handle": "@harun_seyhan",
+      "channel_id": "UCyfmdbYiR9HEy9nEUX2DU5w",
+      "category": "digest",
+      "enabled": true
+    },
+    {
+      "name": "TAA",
+      "handle": "@TAAisback",
+      "channel_id": "UCQ7H6E_x7aNK4xdyYbilLQg",
+      "category": "digest",
+      "enabled": true
+    }
+  ]
+}

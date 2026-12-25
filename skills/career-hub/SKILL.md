@@ -20,7 +20,7 @@ Covers `notes/30-reports/applications.md`, `career.md`, and `network.md`.
 Read `profile.md` + the mode's `references/*.md` first.
 
 1. **Mode 1:** Verify official URLs (`defuddle` → SPA: `browser` / `media/scripts/archive.sh`). Check CV PDF ATS text (`pdftotext -layout <CV.pdf> - | head -n 80`). Promote `TGT` → `APP` in `applications.md`; sync ONLY to private Drive `Kariyer` (`1PT7W7XMvcogFgTLd_txe-LqC9GbmXXJ7`).
-2. **Mode 2:** Run `python3 scripts/career_board_check.py check` before/after edits. Skip blocked/ineligible/rejected; report `APP`/`TGT` overlaps **in chat only**. Update `career.md` (paid first, `YYYY-MM-DD`, expired → `## Kapalı`, prior → `## Arşiv`, keep `## Uymaz, tekrar yazma`) and sync to `Kariyer` + `Ortak Kariyer` (`1_d1f8PxF9xwJ6hfu8H5gAJ4o-8wg-q8m`). On `❌ Skip`, run `python3 scripts/hide-opportunity.py add "<URL>"`.
+2. **Mode 2:** Run `python3 scripts/career/career_board_check.py check` before/after edits. For bulk public candidate listings, pre-filter first via `python3 scripts/career/career_board_check.py prefilter` (checks `is-blocked` + Free Tier `gemini-decision-2` via `scripts/agent/decision_triage.py`, 0 output tokens). Skip blocked/ineligible/rejected; report `APP`/`TGT` overlaps **in chat only**. Update `career.md` (paid first, `YYYY-MM-DD`, expired → `## Kapalı`, prior → `## Arşiv`, keep `## Uymaz, tekrar yazma`) and sync to `Kariyer` + `Ortak Kariyer` (`1_d1f8PxF9xwJ6hfu8H5gAJ4o-8wg-q8m`). On `❌ Skip`, run `python3 scripts/career/hide-opportunity.py add "<URL>"`.
 3. **Mode 3:** Exclude self, dedupe, classify `T1`/`T2`/Skip (approve bulk writes), update `NET-XX` + `Son güncelleme: YYYY-MM-DD` in `network.md`, sync only to `Kariyer`.
 
 ## Constraints

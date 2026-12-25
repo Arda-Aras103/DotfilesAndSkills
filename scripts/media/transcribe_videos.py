@@ -25,7 +25,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterable
 
-WORKSPACE_ROOT = Path(__file__).resolve().parent.parent
+WORKSPACE_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_INPUT_DIR = WORKSPACE_ROOT / "videos"
 DEFAULT_OUTPUT_DIR = DEFAULT_INPUT_DIR / "transcripts"
 DEFAULT_MODEL = "turbo"

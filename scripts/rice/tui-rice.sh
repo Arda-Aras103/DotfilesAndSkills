@@ -43,17 +43,83 @@ with open(path, "w", encoding="utf-8") as f:
     f.write(text)
 EOF
 
-echo "[3/3] Adding fzf Tokyo Night, zoxide (cd), smart find/grep/du/kill to ~/.bashrc..."
+echo "[3/4] Writing fzf, micro, and lazygit Tokyo Night configs..."
+mkdir -p "$HOME/.config/fzf"
+FZF_THEME="$HOME/.config/fzf/theme.sh"
+if [[ -f "$FZF_THEME" && ! -f "$FZF_THEME.rice.bak" ]]; then
+  cp -f "$FZF_THEME" "$FZF_THEME.rice.bak"
+fi
+cat <<'EOF' > "$FZF_THEME"
+export FZF_DEFAULT_OPTS="--color=bg+:#283457,bg:#1a1b26,spinner:#9ece6a,hl:#7aa2f7,fg:#c0caf5,header:#7aa2f7,info:#7dcfff,pointer:#7dcfff,marker:#9ece6a,fg+:#c0caf5,prompt:#7aa2f7,hl+:#7dcfff --border=rounded --height=45% --layout=reverse"
+EOF
+
+MICRO_DIR="$HOME/.config/micro"
+MICRO_CFG="$MICRO_DIR/settings.json"
+mkdir -p "$MICRO_DIR"
+if [[ -f "$MICRO_CFG" && ! -f "$MICRO_CFG.rice.bak" ]]; then
+  cp -f "$MICRO_CFG" "$MICRO_CFG.rice.bak"
+fi
+python3 - "$MICRO_CFG" <<'EOF'
+import json
+import os
+import sys
+
+path = sys.argv[1]
+data = {}
+if os.path.exists(path):
+    raw = open(path, "r", encoding="utf-8").read().strip()
+    if raw:
+        data = json.loads(raw)
+data["colorscheme"] = "tokyo-night"
+with open(path, "w", encoding="utf-8") as f:
+    json.dump(data, f, indent=4)
+    f.write("\n")
+EOF
+
+LAZYGIT_DIR="$HOME/.config/lazygit"
+LAZYGIT_CFG="$LAZYGIT_DIR/config.yml"
+mkdir -p "$LAZYGIT_DIR"
+if [[ -f "$LAZYGIT_CFG" && ! -f "$LAZYGIT_CFG.rice.bak" ]]; then
+  cp -f "$LAZYGIT_CFG" "$LAZYGIT_CFG.rice.bak"
+fi
+cat <<'EOF' > "$LAZYGIT_CFG"
+gui:
+  theme:
+    activeBorderColor:
+      - "#7aa2f7"
+      - bold
+    inactiveBorderColor:
+      - "#3b4261"
+    optionsTextColor:
+      - "#7aa2f7"
+    selectedLineBgColor:
+      - "#283457"
+    cherryPickedCommitFgColor:
+      - "#7aa2f7"
+    cherryPickedCommitBgColor:
+      - "#283457"
+    markedBaseCommitFgColor:
+      - "#7aa2f7"
+    markedBaseCommitBgColor:
+      - "#283457"
+    unstagedChangesColor:
+      - "#f7768e"
+    defaultFgColor:
+      - "#c0caf5"
+EOF
+
+echo "[4/4] Adding fzf Tokyo Night source, zoxide (cd), smart find/grep/du/kill to ~/.bashrc..."
 if [[ -f "$HOME/.bashrc" && ! -f "$HOME/.bashrc.tui.bak" ]]; then
   cp -f "$HOME/.bashrc" "$HOME/.bashrc.tui.bak"
 fi
 
 touch "$HOME/.bashrc"
 sed -i '/^# >>> rice-tui >>>$/,/^# <<< rice-tui <<<$/d' "$HOME/.bashrc"
+sed -i '/^# >>> rice-fzf >>>$/,/^# <<< rice-fzf <<<$/d' "$HOME/.bashrc"
 cat <<'EOF' >> "$HOME/.bashrc"
 
 # >>> rice-tui >>>
-export FZF_DEFAULT_OPTS="--color=bg+:#283457,bg:#1a1b26,spinner:#9ece6a,hl:#7aa2f7,fg:#c0caf5,header:#7aa2f7,info:#7dcfff,pointer:#7dcfff,marker:#9ece6a,fg+:#c0caf5,prompt:#7aa2f7,hl+:#7dcfff --border=rounded --height=45% --layout=reverse"
+[[ -f "$HOME/.config/fzf/theme.sh" ]] && source "$HOME/.config/fzf/theme.sh"
 
 if command -v zoxide >/dev/null 2>&1; then
   export _ZO_FZF_OPTS="$FZF_DEFAULT_OPTS --preview 'eza -la --color=always {2..} 2>/dev/null || ls -la {2..}'"

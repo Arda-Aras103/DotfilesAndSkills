@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Helper script to download YouTube videos/playlists/Watch Later or batch lists in 1080p with subtitles
-# Output structure: videos/<title> [<id>]/<title>.<ext>
+# Output structure: ~/videos/<title> [<id>]/<title>.<ext>
 set -euo pipefail
 
 find_zen_profile() {

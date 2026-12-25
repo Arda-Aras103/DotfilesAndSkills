@@ -93,13 +93,14 @@ _SECRET_ENV_RE = re.compile(
 )
 _HOOK_SELF_SUFFIXES = (
     "/.agents/hooks.json",
-    "/scripts/pretool_safety_guard.py",
-    "/scripts/posttool_validator.py",
-    "/scripts/preinvocation_feedback.py",
-    "/scripts/stop_verification_gate.py",
-    "/scripts/session_start_context.py",
-    "/scripts/hook_common.py",
-    "/scripts/opencode_worker.py",
+    "/scripts/hooks/pretool_safety_guard.py",
+    "/scripts/hooks/posttool_validator.py",
+    "/scripts/hooks/preinvocation_feedback.py",
+    "/scripts/hooks/stop_verification_gate.py",
+    "/scripts/hooks/session_start_context.py",
+    "/scripts/hooks/hook_common.py",
+    "/scripts/hooks/friction_logger.py",
+    "/scripts/agent/opencode_worker.py",
 )
 _HOOK_MUTATION_CMD_RE = re.compile(
     r"(?:>|>>|\b(?:rm|mv|cp|tee|sed\s+-i|truncate)\b)[^\n]*(?:\.agents/hooks\.json|pretool_safety_guard\.py|posttool_validator\.py|preinvocation_feedback\.py|stop_verification_gate\.py|session_start_context\.py|hook_common\.py|opencode_worker\.py)"

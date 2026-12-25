@@ -45,9 +45,10 @@ clean_ini("~/.config/kdeglobals", {
 })
 
 clean_ini("~/.config/kwinrc", {
-    "Plugins": ["krohnkiteEnabled"],
+    "Plugins": ["krohnkiteEnabled", "diminactiveEnabled"],
     "Script-krohnkite": None,
     "Effect-blur": ["BlurStrength", "NoiseStrength"],
+    "Effect-diminactive": None,
 })
 EOF
 
@@ -56,6 +57,7 @@ if command -v balooctl6 >/dev/null 2>&1; then
   balooctl6 enable >/dev/null 2>&1 || true
 fi
 
+busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects unloadEffect s diminactive >/dev/null 2>&1 || true
 dbus-send --session --type=method_call --dest=org.kde.KWin /KWin org.kde.KWin.reconfigure
 systemctl --user restart plasma-kglobalaccel.service >/dev/null 2>&1 || true
 echo "Revert complete."

@@ -39,6 +39,13 @@ update_ini("~/.config/kdeglobals", {
 
 update_ini("~/.config/kwinrc", {
     "Effect-blur": {"BlurStrength": "5", "NoiseStrength": "0"},
+    "Plugins": {"diminactiveEnabled": "true"},
+    "Effect-diminactive": {
+        "Strength": "12",
+        "DimPanels": "false",
+        "DimDesktop": "false",
+        "DimFullScreen": "false",
+    },
     "Desktops": {"Number": "4", "Rows": "1"},
 })
 
@@ -63,6 +70,7 @@ dbus-send --session --type=method_call --dest=org.kde.plasmashell /PlasmaShell o
 
 echo "[5/5] Reloading KWin and global shortcuts service..."
 dbus-send --session --type=method_call --dest=org.kde.KWin /KWin org.kde.KWin.reconfigure
+busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects loadEffect s diminactive >/dev/null 2>&1 || true
 systemctl --user restart plasma-kglobalaccel.service >/dev/null 2>&1 || true
 
 echo "Done."

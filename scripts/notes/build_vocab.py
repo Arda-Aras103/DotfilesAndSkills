@@ -16,10 +16,35 @@ import re
 from collections import OrderedDict
 from pathlib import Path
 
-WORKSPACE = Path(__file__).resolve().parent.parent
+WORKSPACE = Path(__file__).resolve().parents[2]
 VOCAB_MD = WORKSPACE / "notes" / "40-english" / "vocabulary.md"
+TRACKER_MD = WORKSPACE / "notes" / "40-english" / "english-tracker.md"
 INBOX_MD = WORKSPACE / "notes" / "00-inbox.md"
 VOCAB_HTML = WORKSPACE / "apps" / "vocab.html"
+
+_CHUNK_ROW_RE = re.compile(
+    r"^\|\s*(\d{4}-\d{2}-\d{2})\s*\|\s*(.+?)\s*\|\s*(.+?)\s*\|\s*(.+?)\s*\|\s*(.+?)\s*\|$"
+)
+
+
+def parse_chunks_from_tracker(text: str) -> list[dict]:
+    out = []
+    for line in text.splitlines():
+        m = _CHUNK_ROW_RE.match(line.strip())
+        if not m:
+            continue
+        chunk = m.group(2).strip().strip("`")
+        status = m.group(5).strip()
+        mastered = ("oturdu" in status.lower()) or ("3/3" in status)
+        out.append({
+            "d": m.group(1).strip(),
+            "c": chunk,
+            "m": strip_md_inline(m.group(3).strip()),
+            "ex": strip_md_inline(m.group(4).strip()),
+            "s": status,
+            "ok": mastered,
+        })
+    return out
 
 
 def clean_line(s: str) -> str:
@@ -229,7 +254,7 @@ def strip_md_inline(s: str) -> str:
     return s
 
 
-def build_html(entries: list[dict]) -> str:
+def build_html(entries: list[dict], chunks: list[dict] | None = None) -> str:
     # Compact payload: [word, ipa, pos, meanings[], phrases[], examples[]]
     payload = []
     for e in entries:
@@ -243,6 +268,7 @@ def build_html(entries: list[dict]) -> str:
         ])
     data_json = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
     data_json = data_json.replace("</", "<\\/")
+    chunks_json = json.dumps(chunks or [], ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
     return f"""<!DOCTYPE html>
 <html lang="tr">
@@ -588,6 +614,7 @@ def build_html(entries: list[dict]) -> str:
       <div class="search-wrap">
         <input id="search" type="search" placeholder="Kelime veya anlam ara..." autocomplete="off" autofocus>
       </div>
+      <button class="review-btn" id="chunksBtn" title="Aktif İngilizce Kalıplar (english-tracker.md)">Kalıplar</button>
       <button class="review-btn" id="reviewBtn" title="Günlük Tekrar (SRS)">Tekrar</button>
       <button class="theme-btn" id="themeBtn" title="Açık / Koyu Tema">◐</button>
     </div>
@@ -605,6 +632,7 @@ def build_html(entries: list[dict]) -> str:
 
 <script>
 const RAW = {data_json};
+const CHUNKS = {chunks_json};
 const norm = s => (s || "").replace(/İ/g, "i").toLowerCase().replace(/\u0307/g, "")
   .replace(/ı/g, "i").replace(/ş/g, "s")
   .replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ö/g, "o").replace(/ç/g, "c");
@@ -626,6 +654,105 @@ const detailEl = document.getElementById("detail");
 const statsEl = document.getElementById("stats");
 const themeBtn = document.getElementById("themeBtn");
 const reviewBtn = document.getElementById("reviewBtn");
+const chunksBtn = document.getElementById("chunksBtn");
+let chunksMode = false;
+let chunkIdx = 0;
+let chunkRevealed = false;
+let chunkShowAll = false;
+
+const CHUNK_TRAPS = [
+  [/\\bfor\\s+\\w+ing\\b/i, "Amaç için 'for + -ing' yerine 'to + V1' kullan."],
+  [/\\bwant\\s+(?!to\\b|a\\b|an\\b|the\\b|some\\b|this\\b|that\\b|it\\b|you\\b|me\\b|my\\b)[a-z]+/i, "'want' + fiil arasına 'to' koy (want to go)."],
+  [/\\bdespite\\s+of\\b/i, "'despite of' yanlış → 'even though + cümle'."],
+  [/\\bin\\s+these\\s+days\\b/i, "'in these days' değil → sadece 'these days'."],
+  [/\\bmakes?\\s+tired\\s+me\\b/i, "Sıra: 'makes me tired'."],
+  [/\\btired\\s+by\\b/i, "'tired by' değil → 'tired of'."],
+];
+
+function activeChunkList() {{
+  const list = chunkShowAll ? CHUNKS : CHUNKS.filter(c => !c.ok);
+  return list.length ? list : CHUNKS;
+}}
+
+function renderChunks() {{
+  const list = activeChunkList();
+  if (!list.length) {{
+    detailEl.innerHTML = `<div class="section"><div class="sec-title">Aktif Kalıplar</div><p>english-tracker.md içinde kalıp bulunamadı.</p></div>`;
+    return;
+  }}
+  if (chunkIdx >= list.length) chunkIdx = 0;
+  const cur = list[chunkIdx];
+  const pendingCount = CHUNKS.filter(c => !c.ok).length;
+  const masteredCount = CHUNKS.length - pendingCount;
+  const esc = s => String(s || "").replace(/[&<>"]/g, ch => ({{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}}[ch]));
+  const bumpCmd = `chunk bump "${{cur.c.replace(/"/g, '\\"')}}"`;
+  detailEl.innerHTML = `
+    <div class="section">
+      <div class="sec-title">Aktif Kalıp Pratiği · ${{pendingCount}} bekleyen · ${{masteredCount}} mezun</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px;">
+        <button class="review-btn" id="chkToggleAll">${{chunkShowAll ? "Sadece Bekleyenler" : "Mezunları da Göster"}}</button>
+        <button class="review-btn" id="chkPrev">← Önceki</button>
+        <button class="review-btn" id="chkNext">Sonraki →</button>
+        <button class="review-btn" id="chkExit">Sözlüğe Dön</button>
+      </div>
+      <div style="padding:18px;border:1px solid var(--border);border-radius:10px;background:var(--surface);">
+        <div style="opacity:.75;font-size:.85rem;margin-bottom:6px;">#${{chunkIdx + 1}} / ${{list.length}} · Durum: <strong>${{esc(cur.s)}}</strong></div>
+        <div style="font-size:1.25rem;font-weight:600;margin-bottom:12px;">${{esc(cur.m)}}</div>
+        <input id="chkInput" type="text" placeholder="Bu kalıpla kendi İngilizce cümleni yaz..." style="width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:1rem;box-sizing:border-box;">
+        <div id="chkHints" style="margin-top:8px;font-size:.9rem;color:#e0af68;"></div>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="review-btn active" id="chkReveal">${{chunkRevealed ? "Gizle" : "Kalıbı Göster"}}</button>
+        </div>
+        ${{chunkRevealed ? `
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+            <div style="font-size:1.15rem;font-weight:700;color:var(--accent);">${{esc(cur.c)}}</div>
+            <div style="margin-top:6px;font-style:italic;">${{esc(cur.ex)}}</div>
+            <div style="margin-top:10px;font-size:.82rem;opacity:.8;">Terminalde ilerlet: <code>${{esc(bumpCmd)}}</code></div>
+          </div>
+        ` : ""}}
+      </div>
+      <div style="margin-top:16px;display:grid;gap:6px;">
+        ${{list.map((c, idx) => `
+          <div data-cidx="${{idx}}" style="padding:8px 10px;border-radius:6px;cursor:pointer;border:1px solid ${{idx===chunkIdx ? "var(--accent)" : "var(--border)"}};display:flex;justify-content:space-between;gap:10px;">
+            <span><strong>${{esc(c.c)}}</strong> — ${{esc(c.m)}}</span>
+            <span style="opacity:.75;white-space:nowrap;">${{esc(c.s)}}</span>
+          </div>
+        `).join("")}}
+      </div>
+    </div>
+  `;
+  const inp = document.getElementById("chkInput");
+  const hintsEl = document.getElementById("chkHints");
+  if (inp) {{
+    inp.addEventListener("input", () => {{
+      const val = inp.value;
+      const hits = CHUNK_TRAPS.filter(([re]) => re.test(val)).map(([, msg]) => "⚠ " + msg);
+      hintsEl.innerHTML = hits.join("<br>");
+    }});
+  }}
+  document.getElementById("chkReveal").onclick = () => {{ chunkRevealed = !chunkRevealed; renderChunks(); }};
+  document.getElementById("chkNext").onclick = () => {{ chunkIdx = (chunkIdx + 1) % list.length; chunkRevealed = false; renderChunks(); }};
+  document.getElementById("chkPrev").onclick = () => {{ chunkIdx = (chunkIdx - 1 + list.length) % list.length; chunkRevealed = false; renderChunks(); }};
+  document.getElementById("chkToggleAll").onclick = () => {{ chunkShowAll = !chunkShowAll; chunkIdx = 0; chunkRevealed = false; renderChunks(); }};
+  document.getElementById("chkExit").onclick = exitChunks;
+  detailEl.querySelectorAll("[data-cidx]").forEach(el => {{
+    el.onclick = () => {{ chunkIdx = Number(el.dataset.cidx); chunkRevealed = false; renderChunks(); }};
+  }});
+}}
+
+function openChunks() {{
+  if (reviewMode) exitReview();
+  chunksMode = true;
+  chunksBtn.classList.add("active");
+  chunkRevealed = false;
+  renderChunks();
+}}
+function exitChunks() {{
+  chunksMode = false;
+  chunksBtn.classList.remove("active");
+  showDetail(selectedIdx);
+}}
+chunksBtn.addEventListener("click", () => chunksMode ? exitChunks() : openChunks());
 
 const SRS_KEY = "vocab-srs-v1";
 const SRS_INTERVALS = [1, 3, 7, 14, 30];
@@ -984,10 +1111,14 @@ def main():
     else:
         print(f"Loaded {vocab_md}: {len(entries)} words")
 
+    chunks = []
+    if TRACKER_MD.exists():
+        chunks = parse_chunks_from_tracker(TRACKER_MD.read_text(encoding="utf-8"))
+
     vocab_html.parent.mkdir(parents=True, exist_ok=True)
-    vocab_html.write_text(build_html(entries), encoding="utf-8")
+    vocab_html.write_text(build_html(entries, chunks=chunks), encoding="utf-8")
     size_kb = vocab_html.stat().st_size / 1024
-    print(f"Wrote {vocab_html}: {len(entries)} words ({size_kb:.1f} KB)")
+    print(f"Wrote {vocab_html}: {len(entries)} words, {len(chunks)} active chunks ({size_kb:.1f} KB)")
 
 
 if __name__ == "__main__":

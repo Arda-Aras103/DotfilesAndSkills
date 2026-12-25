@@ -1,50 +1,50 @@
-/* Rei Ayanami (NERV Crimson + Ice Dark) theme for Heroic Games Launcher */
+/* Rei Ayanami (Ice Dark + NERV Crimson Alert) theme for Heroic Games Launcher */
 body.rei-ayanami,
 body.custom,
 :root {
   /* Neutrals & Surfaces */
-  --neutral-01: #05070c;
-  --neutral-02: #080b12;
-  --neutral-03: #121826;
-  --neutral-04: #e03e52;
+  --neutral-01: #0a0e16;
+  --neutral-02: #0d111a;
+  --neutral-03: #151c2c;
+  --neutral-04: #26354d;
   --neutral-05: #b6c7de;
   --neutral-06: #e6edf7;
   --neutral-07: #e6edf7;
   --neutral-08: #e6edf7;
   --base-06: #637794;
 
-  /* Brand & Accents (NERV Crimson + Rei Ice Blue) */
-  --brand-primary: #e03e52;
-  --brand-secondary: #88c9f2;
+  /* Brand & Accents (Rei Ice Blue primary + NERV Crimson alert) */
+  --brand-primary: #88c9f2;
+  --brand-secondary: #e03e52;
   --brand-text-01: #e6edf7;
   --brand-text-02: #b6c7de;
-  --accent: #e03e52;
-  --accent-02: rgba(224, 62, 82, 0.24);
-  --accent-overlay: #f26b7d;
-  --primary: #e03e52;
-  --primary-hover: #f26b7d;
-  --primary-active: #88c9f2;
-  --secondary: #88c9f2;
-  --secondary-hover: #a6dcff;
-  --secondary-active: #e03e52;
+  --accent: #88c9f2;
+  --accent-02: rgba(136, 201, 242, 0.22);
+  --accent-overlay: #a6dcff;
+  --primary: #88c9f2;
+  --primary-hover: #a6dcff;
+  --primary-active: #6fd6c8;
+  --secondary: #e03e52;
+  --secondary-hover: #f26b7d;
+  --secondary-active: #88c9f2;
 
   /* Backgrounds */
-  --background: #080b12;
-  --background-darker: #05070c;
-  --background-lighter: #121826;
-  --body-background: #080b12;
-  --current-background: #080b12;
+  --background: #0d111a;
+  --background-darker: #0a0e16;
+  --background-lighter: #151c2c;
+  --body-background: #0d111a;
+  --current-background: #0d111a;
   --gradient-body-background: linear-gradient(
     90deg,
-    #05070c -32px,
-    #080b12 64px,
-    #080b12 100%
+    #0a0e16 -32px,
+    #0d111a 64px,
+    #0d111a 100%
   );
-  --navbar-background: #05070c;
-  --navbar-active-background: rgba(224, 62, 82, 0.22);
-  --navbar-accent: #e03e52;
-  --navbar-active: #f4f8ff;
-  --navbar-inactive: #88c9f2;
+  --navbar-background: #0a0e16;
+  --navbar-active-background: rgba(136, 201, 242, 0.20);
+  --navbar-accent: #88c9f2;
+  --navbar-active: #e6edf7;
+  --navbar-inactive: #b6c7de;
 
   /* Inputs, Cards & Modals */
   --input-background: #151c2c;

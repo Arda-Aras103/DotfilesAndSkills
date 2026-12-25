@@ -214,7 +214,7 @@ def apply_pulled_career(workspace: Path, downloaded_path: Path) -> dict:
     if not any(line.startswith("# ") for line in text.splitlines()):
         raise ValueError("Downloaded career.md is missing a top-level '# ' heading")
 
-    scripts_dir = Path(__file__).resolve().parent
+    scripts_dir = Path(__file__).resolve().parent.parent / "career"
     if str(scripts_dir) not in sys.path:
         sys.path.insert(0, str(scripts_dir))
     import career_board_check

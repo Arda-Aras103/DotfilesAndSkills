@@ -19,7 +19,7 @@ from typing import Any
 
 from friction_logger import redact_text
 
-WORKSPACE_ROOT = Path(__file__).resolve().parent.parent
+WORKSPACE_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_FRICTION_LOG = WORKSPACE_ROOT / "logs" / "agent-friction.jsonl"
 DEFAULT_BRAIN_DIR = Path.home() / ".gemini" / "antigravity" / "brain"
 DEFAULT_GLOBAL_SKILLS_DIR = Path.home() / ".gemini" / "config" / "skills"

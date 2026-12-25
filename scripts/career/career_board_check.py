@@ -16,10 +16,11 @@ from datetime import date, timedelta
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
 from urllib.parse import parse_qsl, urlencode, urlparse
 
-WORKSPACE_DIR = Path(__file__).resolve().parent.parent
+WORKSPACE_DIR = Path(__file__).resolve().parents[2]
 DEFAULT_CAREER = WORKSPACE_DIR / "notes" / "30-reports" / "career.md"
 DEFAULT_APPS = WORKSPACE_DIR / "notes" / "30-reports" / "applications.md"
 DEFAULT_HIDDEN = WORKSPACE_DIR / "configs" / "zen" / "hidden-opportunities.txt"
@@ -567,6 +568,13 @@ def main(argv: list[str] | None = None) -> int:
     p_dl.add_argument("--days", type=int, default=None, help="Limit to deadlines within N days (omit for all upcoming)")
     p_dl.add_argument("--json", action="store_true", help="Emit JSON output")
 
+    p_pre = sub.add_parser("prefilter", help="Check is-blocked then Free-Tier prefilter public listings via Gemini Decision 2")
+    p_pre.add_argument("--file", type=Path, default=None, help="Read candidate lines from file (default: stdin)")
+    p_pre.add_argument("--min-fit", type=float, default=1.5, help="Minimum fit score 0..3 to keep (default: 1.5)")
+    p_pre.add_argument("--min-yes", type=float, default=0.5, help="Minimum relevant P(yes) to keep (default: 0.5)")
+    p_pre.add_argument("--dry-run", action="store_true", help="Preview candidates without calling Decision 2 API")
+    p_pre.add_argument("--json", action="store_true", help="Emit JSON output")
+
     args = parser.parse_args(argv)
     cmd = args.cmd or "check"
 
@@ -600,6 +608,80 @@ def main(argv: list[str] | None = None) -> int:
         else:
             for item in items:
                 print(f"- {item['deadline']} ({item['days_left']}d) [{item['subsection']}] {item['title']} — {item['pay']} — {item['url']}")
+        return 0
+
+    if cmd == "prefilter":
+        raw = args.file.read_text(encoding="utf-8") if args.file else sys.stdin.read()
+        lines = [ln.strip() for ln in raw.splitlines() if ln.strip() and not ln.strip().startswith("#")]
+        blocked: list[dict] = []
+        clean_lines: list[str] = []
+        for ln in lines:
+            url_m = re.search(r"https?://\S+", ln)
+            query = url_m.group(0).rstrip(").,>") if url_m else ln.split("|", 1)[0].strip()
+            matches = run_is_blocked(query, args.career, args.apps, args.hidden)
+            if matches:
+                blocked.append({"line": ln, "matches": matches})
+            else:
+                clean_lines.append(ln)
+
+        if not clean_lines:
+            out = {"blocked": blocked, "keepers": [], "filtered_out": []}
+            if args.json:
+                print(json.dumps(out, ensure_ascii=False, indent=2))
+            else:
+                print(f"Blocked: {len(blocked)}, Clean: 0")
+            return 0
+
+        triage_script = WORKSPACE_DIR / "scripts" / "agent" / "decision_triage.py"
+        cmd_args = [
+            str(triage_script),
+            "--preset", "opportunity",
+            "--batch",
+            "--split-mode", "lines",
+            "--stdin",
+            "--json",
+        ]
+        if args.dry_run:
+            cmd_args.append("--dry-run")
+        proc = subprocess.run(
+            cmd_args,
+            input="\n".join(clean_lines),
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        if proc.returncode != 0:
+            print(proc.stderr.strip() or proc.stdout.strip(), file=sys.stderr)
+            return proc.returncode
+
+        triage_data = json.loads(proc.stdout)
+        if args.dry_run:
+            out = {"dry_run": True, "blocked": blocked, "to_evaluate": triage_data.get("items", [])}
+            print(json.dumps(out, ensure_ascii=False, indent=2))
+            return 0
+
+        keepers: list[dict] = []
+        filtered_out: list[dict] = []
+        for it in triage_data.get("items", []):
+            ans = it["answers"]
+            p_yes = ans.get("relevant", {}).get("p_yes", 0.0)
+            fit = ans.get("fit", {}).get("score", 0.0)
+            if p_yes >= args.min_yes and fit >= args.min_fit:
+                keepers.append(it)
+            else:
+                filtered_out.append(it)
+
+        out = {"blocked": blocked, "keepers": keepers, "filtered_out": filtered_out}
+        if args.json:
+            print(json.dumps(out, ensure_ascii=False, indent=2))
+        else:
+            print(f"Prefilter summary: blocked={len(blocked)}, keepers={len(keepers)}, filtered_out={len(filtered_out)}")
+            for k in keepers:
+                a = k["answers"]
+                print(f"  [KEEP] {k['title']} | relevant={a['relevant']['p_yes']:.2f} | cat={a['category']['choice']} | fit={a['fit']['score']:.2f}/3")
+            for f in filtered_out:
+                a = f["answers"]
+                print(f"  [DROP] {f['title']} | relevant={a['relevant']['p_yes']:.2f} | cat={a['category']['choice']} | fit={a['fit']['score']:.2f}/3")
         return 0
 
     return 1

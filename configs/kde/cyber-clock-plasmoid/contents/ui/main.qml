@@ -38,7 +38,7 @@ PlasmoidItem {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: timeStr
-                color: "#1a0504"
+                color: "#16161e"
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: clockPx
                 font.weight: Font.Black
@@ -49,13 +49,13 @@ PlasmoidItem {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: Math.min(360, parent.parent.width * 0.58)
                 height: 2
-                color: "#1a0504"
+                color: "#16161e"
             }
 
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: dateStr
-                color: "#1a0504"
+                color: "#16161e"
                 opacity: 0.55
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 16
@@ -64,7 +64,7 @@ PlasmoidItem {
             }
         }
 
-        // Crisp foreground typography (Makima crimson / amber-gold / warm ivory)
+        // Crisp foreground typography (Tokyo Night)
         Column {
             anchors.centerIn: parent
             spacing: 8
@@ -72,9 +72,9 @@ PlasmoidItem {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: timeStr
-                color: "#fff3e0"
+                color: "#c0caf5"
                 style: Text.Outline
-                styleColor: "#b31a0504"
+                styleColor: "#b316161e"
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: clockPx
                 font.weight: Font.Black
@@ -85,16 +85,16 @@ PlasmoidItem {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: Math.min(360, parent.parent.width * 0.58)
                 height: 2
-                color: "#f59e0b"
+                color: "#7aa2f7"
                 opacity: 0.92
             }
 
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: dateStr
-                color: "#ffd6c2"
+                color: "#a9b1d6"
                 style: Text.Outline
-                styleColor: "#cc1a0504"
+                styleColor: "#cc16161e"
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 16
                 font.weight: Font.Bold

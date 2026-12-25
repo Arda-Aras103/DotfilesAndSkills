@@ -13,8 +13,8 @@ Proactive **AWS Student Builder Group Leader (SBGL)** operations assistant. Alwa
 
 ## Source of Truth (Read First)
 - **Operations Hub:** `notes/20-engineering/aws-sbgl-rehberi.md` (7 `pulse.aws` links, event/article trackers, check-ins, swag/credits/vouchers, NDA)
-- **Article 1 & Drafts:** `notes/20-engineering/aws-opsguard-ve-sbgl-makale-plani.md` · `notes/20-engineering/aws/Article 1 (AWS).md` · `projects/cloud/aws-opsguard/docs/architecture.png`
-- **Official Archive & Checklists:** `documents/aws-sbgl/` and `references/checklists.md` (read before audits, event planning, or article reviews)
+- **Article 1 & Drafts:** `notes/20-engineering/aws-opsguard-ve-sbgl-makale-plani.md` · `notes/20-engineering/aws/article-1-aws.md` · `projects/cloud/aws-opsguard/docs/architecture.png`
+- **Official Archive & Checklists:** `~/Documents/03-kariyer-ve-topluluk/aws-sbgl/` and `references/checklists.md` (read before audits, event planning, or article reviews)
 
 ## Modes
 1. **Proactive Audit ("unuttuğum bir şey var mı?"):** Verify Monthly Check-In (`YHEEHPSW`), 14-day post-article (`UFCU5WJ9`) and post-event (`HKBHGUSZ` + CSAT `UPCU4UQO`) windows, Core Team (`W7SDDK2X`), AWS Billing, and LinkedIn compliance.

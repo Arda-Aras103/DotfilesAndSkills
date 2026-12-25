@@ -16,8 +16,8 @@
     - `./.agents/skills/media-web-archiver/scripts/archive.sh "<URL>" [output.html] [--fast]`
     - Default output: `archives/<YYYY-MM-DD>-<slug>.html` (`--fast` uses `monolith --isolate` for static pages; default uses `single-file-cli` for JS SPAs).
 - **Mode 4 (Local GPU Transcription via `faster-whisper`):**
-  - One-time setup: `./scripts/transcribe-setup.sh` (revert: `./scripts/rice/transcribe-revert.sh`).
-  - Run: `transcribe <file|dir> [-l tr|en|auto] [--preset aws]` (or `UV_PYTHON_DOWNLOADS=automatic uv run scripts/transcribe_videos.py <file|dir>`).
+  - One-time setup: `./scripts/media/transcribe-setup.sh` (revert: `./scripts/rice/transcribe-revert.sh`).
+  - Run: `transcribe <file|dir> [-l tr|en|auto] [--preset aws]` (or `UV_PYTHON_DOWNLOADS=automatic uv run scripts/media/transcribe_videos.py <file|dir>`).
   - Outputs `<target>/transcripts/<name>.md` + `<name>.srt`. Cache cleanup: `transcribe --clean` / `transcribe --status`.
   - *Next step:* Pass generated `.md`/`.srt` files to `academic-notes` (Mode 2/3) for structured notes, Cheat Sheets, or NotebookLM sync.
 

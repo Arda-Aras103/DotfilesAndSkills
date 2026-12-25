@@ -53,5 +53,5 @@ Sınır: yorgunluktan sonra en fazla 1-2 saat; yeni mekanik yoksa bırak
 - Pair install steps with the exact Proton `WINEDLLOVERRIDES` string (when required) and a clean one-line uninstall command.
 
 ## Mode 4 Steam Library Export & Backlog Curation
-- Run `python3 scripts/export_steam_library.py --summary` (or `--out <csv>`) to extract owned + Steam Family games, playtime, Metacritic, and install state from local binary VDF (`appinfo.vdf` + `librarycache`) without browser scraping.
-- Curate backlog picks from playtime history + scores, verify HLTB durations via Mode 1, and save guides/CSVs under `notes/İş yapabilecekler/` (never career `reports/`).
+- Run `python3 scripts/media/export_steam_library.py --summary` (or `--out <csv>`) to extract owned + Steam Family games, playtime, Metacritic, and install state from local binary VDF (`appinfo.vdf` + `librarycache`) without browser scraping.
+- Curate backlog picks from playtime history + scores, verify HLTB durations via Mode 1, and save guides/CSVs under `notes/50-personal/` (never career `reports/`).

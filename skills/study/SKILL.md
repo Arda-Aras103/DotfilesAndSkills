@@ -23,7 +23,7 @@ Read `references/obsidian-vault-guide.md` (syntax, `.base`, `.canvas`, NotebookL
 1. **Extract:** URLs via `defuddle parse "<URL>" --md` (empty SPA → `browser`/`media/scripts/archive.sh`); strip fillers.
 2. **Paper:** YAML `type: paper, domain, year, status, arxiv, code, updated`; 4 sections (`1. Problem Tanımı`, `2. Önerilen Yöntem & Mimari`, `3. Deneysel Sonuçlar & Benchmark`, `4. Sınırlılıklar & Pratik Çıkarım`).
 3. **Course / Pack:** Merge under `##`; YAML `type: lecture, course, week, status, updated`; relative links `[Topic](./topic.md)`.
-4. **GDocs `.md`:** `python3 scripts/gdocs_md_to_obsidian.py inspect` → `import` → `audit` + `vault_doctor.py`. Back up `<Course>.md` to `<Course>-yedek.md` before rewrites.
+4. **GDocs `.md`:** `python3 scripts/notes/gdocs_md_to_obsidian.py inspect` → `import` → `audit` + `vault_doctor.py`. Back up `<Course>.md` to `<Course>-yedek.md` before rewrites.
 
 ### Mode 2 — Attendance & İŞKUR
 1. Read `notes/30-reports/attendance.md` (init from `references/attendance-template.md` if missing).

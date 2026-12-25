@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, TextIO
 
-DEFAULT_WORKSPACE_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_WORKSPACE_ROOT = Path(__file__).resolve().parents[2]
 ALLOWED_AGENTS = ("build", "explore", "plan")
 DEFAULT_TIMEOUT_SEC = 120
 MAX_TIMEOUT_SEC = 600

@@ -17,6 +17,7 @@ echo "=== [2/5] Top Panel Island Mode, Cursor & Lock/SDDM ==="
 bash "$DIR/panel-rice.sh"
 bash "$DIR/panel-colorizer-tokyo.sh"
 bash "$DIR/desktop-clean.sh"
+bash "$DIR/desktop-widgets-rice.sh"
 bash "$DIR/music-rice.sh"
 bash "$DIR/panel-dropdown-rice.sh"
 bash "$DIR/icons-cursor-rice.sh"
@@ -28,6 +29,9 @@ bash "$DIR/zen-rice.sh" || echo "[Warn] Zen profile not found; launch Zen once a
 bash "$DIR/zed-rice.sh"
 bash "$DIR/obsidian-rice.sh" "$DIR/../../notes" || echo "[Warn] Obsidian vault not ready; run obsidian-rice.sh later."
 bash "$DIR/gaming-rice.sh" || echo "[Warn] Steam/Heroic gaming theme partially skipped."
+bash "$DIR/gui-extras-rice.sh"
+bash "$DIR/panel-hiding-toggle.sh" install-shortcut
+bash "$DIR/wallpaper-cycle.sh" install-shortcut
 
 echo "=== [4/5] Terminal, CLI & TUI Tools ==="
 bash "$DIR/terminal-rice.sh"

@@ -6,7 +6,7 @@ Use this workflow when cleaning raw Google Docs `.md` exports (single-course or 
 
 1. Run the deterministic inspector before reading large exports:
    ```bash
-   python3 scripts/gdocs_md_to_obsidian.py inspect "<export.md>"
+   python3 scripts/notes/gdocs_md_to_obsidian.py inspect "<export.md>"
    ```
 2. Check whether the export covers one course or multiple courses (use the printed `H1/H2` line numbers to determine `--start-line` / `--end-line` per course).
 3. Inspect any `broken_table_rows`, `escaped_fences`, or `setext_traps` reported.
@@ -16,7 +16,7 @@ Use this workflow when cleaning raw Google Docs `.md` exports (single-course or 
 Run `import` once per course so base64 payloads become real image files under `notes/assets/<course-slug>/` with relative links (`![](../assets/...)`):
 
 ```bash
-python3 scripts/gdocs_md_to_obsidian.py import "<export.md>" \
+python3 scripts/notes/gdocs_md_to_obsidian.py import "<export.md>" \
   --out "notes/10-courses/<Course>.md" \
   --course "<Course Name>" \
   --start-line <A> --end-line <B> \
@@ -32,8 +32,8 @@ python3 scripts/gdocs_md_to_obsidian.py import "<export.md>" \
 
 1. Run both deterministic checks:
    ```bash
-   python3 scripts/gdocs_md_to_obsidian.py audit notes/10-courses/
-   python3 scripts/vault_doctor.py
+   python3 scripts/notes/gdocs_md_to_obsidian.py audit notes/10-courses/
+   python3 scripts/notes/vault_doctor.py
    ```
 2. **Untouched-note rule:** When the user asks only to check existing course notes for duplicates or errors without rewriting them, apply **only pure-syntax fixes** (leading-space headings, escaped `\~`, broken fences) and report conceptual/acronym typos in prose without altering the user's wording.
 
@@ -48,4 +48,4 @@ Only when the user asks to deeply reorganize, deduplicate, and rewrite a course 
    - Preserve 100% of extracted diagram links (`![](../assets/...)`) in their exact conceptual positions.
    - Merge scattered rule catalogs, role tables, and overlapping steps into consolidated comparison tables; place long worked scenarios inside collapsible `> [!example]-` callouts.
    - End with a **Mini Cheat Sheet** table of high-confusion concept pairs.
-3. **Verify:** Re-run `python3 scripts/gdocs_md_to_obsidian.py audit` on both `<Course>.md` and `<Course>-yedek.md` to confirm 0 errors, balanced code/mermaid blocks, valid TOC anchors, and 100% valid image links.
+3. **Verify:** Re-run `python3 scripts/notes/gdocs_md_to_obsidian.py audit` on both `<Course>.md` and `<Course>-yedek.md` to confirm 0 errors, balanced code/mermaid blocks, valid TOC anchors, and 100% valid image links.

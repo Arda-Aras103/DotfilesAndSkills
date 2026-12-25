@@ -9,7 +9,7 @@
 set -euo pipefail
 
 REPO_URL="${DOTFILES_REPO_URL:-https://github.com/Arda-Aras103/DotfilesAndSkills.git}"
-WORKSPACE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+WORKSPACE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 DO_PUSH=0
 TARGET_DIR="/tmp/DotfilesAndSkills"
 
@@ -131,7 +131,7 @@ hooks_dst.mkdir()
 
 hooks_json = (ws / ".agents" / "hooks.json").read_text()
 (hooks_dst / "hooks.json").write_text(
-    hooks_json.replace("python3 ../scripts/", "python3 ./")
+    hooks_json.replace("python3 ../scripts/hooks/", "python3 ./")
 )
 
 hook_files = {
@@ -144,9 +144,9 @@ hook_files = {
     "friction_logger.py",
 }
 for f in sorted(hook_files):
-    shutil.copy2(ws / "scripts" / f, hooks_dst / f)
+    shutil.copy2(ws / "scripts" / "hooks" / f, hooks_dst / f)
 
-# 5. scripts/ (curated, excluding personal/test/hook scripts)
+# 5. scripts/ (curated, categorized, excluding personal/test/hook/archive scripts)
 scripts_dst = repo / "scripts"
 if scripts_dst.exists():
     shutil.rmtree(scripts_dst)
@@ -157,20 +157,20 @@ exclude_scripts = hook_files | {
     "update_cv.py",
     "hide-opportunity.py",
 }
-for p in sorted((ws / "scripts").iterdir()):
-    if not p.is_file():
+for cat in ("agent", "career", "media", "notes", "system", "rice"):
+    cat_src = ws / "scripts" / cat
+    if not cat_src.is_dir():
         continue
-    if p.name in exclude_scripts or p.name.startswith("test_"):
-        continue
-    shutil.copy2(p, scripts_dst / p.name)
-
-rice_src = ws / "scripts" / "rice"
-if rice_src.is_dir():
-    rice_dst = scripts_dst / "rice"
-    rice_dst.mkdir(exist_ok=True)
-    for p in sorted(rice_src.iterdir()):
-        if p.is_file():
-            shutil.copy2(p, rice_dst / p.name)
+    cat_dst = scripts_dst / cat
+    cat_dst.mkdir(exist_ok=True)
+    for p in sorted(cat_src.iterdir()):
+        if not p.is_file():
+            continue
+        if p.name in exclude_scripts or p.name.startswith("test_"):
+            continue
+        shutil.copy2(p, cat_dst / p.name)
+if (ws / "scripts" / "AGENTS.md").is_file():
+    shutil.copy2(ws / "scripts" / "AGENTS.md", scripts_dst / "AGENTS.md")
 
 # 6. Hygiene & validation checks (before git add -A)
 secret_pat = re.compile(

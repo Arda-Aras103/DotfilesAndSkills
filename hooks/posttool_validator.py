@@ -55,7 +55,7 @@ def _sync_workspace_ownership(path: Path, workspace_root: Path | None = None) ->
     """Match host UID/GID of newly created/edited workspace files when running as root."""
     if os.geteuid() != 0 or not path.exists():
         return
-    root = (workspace_root or Path(__file__).resolve().parent.parent).resolve()
+    root = (workspace_root or Path(__file__).resolve().parents[2]).resolve()
     try:
         root_stat = root.stat()
     except OSError:
@@ -161,7 +161,7 @@ def _validate_python_file(path: Path) -> list[str]:
 
 def _validate_vocabulary_file(path: Path) -> list[str]:
     """Run vocabulary validate_dict.py when a dictionary markdown file changes."""
-    script = Path(__file__).resolve().parent.parent / ".agents" / "skills" / "english" / "scripts" / "validate_dict.py"
+    script = Path(__file__).resolve().parents[2] / ".agents" / "skills" / "english" / "scripts" / "validate_dict.py"
     if not script.exists():
         return []
     try:
