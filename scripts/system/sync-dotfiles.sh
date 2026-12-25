@@ -90,7 +90,7 @@ if cfg_dst.exists():
 cfg_dst.mkdir()
 
 for item in sorted(cfg_src.iterdir()):
-    if item.name in {"bash", "bashrc"}:
+    if item.name in {"bash", "bashrc", "state"}:
         continue
     dst = cfg_dst / item.name
     if item.is_dir():
