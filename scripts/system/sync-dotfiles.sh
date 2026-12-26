@@ -131,7 +131,7 @@ hooks_dst.mkdir()
 
 hooks_json = (ws / ".agents" / "hooks.json").read_text()
 (hooks_dst / "hooks.json").write_text(
-    hooks_json.replace("python3 ../scripts/hooks/", "python3 ./")
+    hooks_json.replace("../scripts/hooks/", "./")
 )
 
 hook_files = {
@@ -142,6 +142,8 @@ hook_files = {
     "stop_verification_gate.py",
     "session_start_context.py",
     "friction_logger.py",
+    "safety_guard.rs",
+    "agy_hooks.rs",
 }
 for f in sorted(hook_files):
     shutil.copy2(ws / "scripts" / "hooks" / f, hooks_dst / f)

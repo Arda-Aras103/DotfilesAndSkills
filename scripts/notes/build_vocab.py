@@ -16,11 +16,20 @@ import re
 from collections import OrderedDict
 from pathlib import Path
 
-WORKSPACE = Path(__file__).resolve().parents[2]
-VOCAB_MD = WORKSPACE / "notes" / "40-english" / "vocabulary.md"
-TRACKER_MD = WORKSPACE / "notes" / "40-english" / "english-tracker.md"
-INBOX_MD = WORKSPACE / "notes" / "00-inbox.md"
-VOCAB_HTML = WORKSPACE / "apps" / "vocab.html"
+_SCRIPT_DIR = Path(__file__).resolve().parent
+_CANDIDATE_WS = _SCRIPT_DIR.parents[1] if len(_SCRIPT_DIR.parents) >= 2 else _SCRIPT_DIR
+if (_CANDIDATE_WS / "notes" / "40-english" / "vocabulary.md").exists():
+    WORKSPACE = _CANDIDATE_WS
+    VOCAB_MD = WORKSPACE / "notes" / "40-english" / "vocabulary.md"
+    TRACKER_MD = WORKSPACE / "notes" / "40-english" / "english-tracker.md"
+    INBOX_MD = WORKSPACE / "notes" / "00-inbox.md"
+    VOCAB_HTML = WORKSPACE / "apps" / "vocab.html"
+else:
+    WORKSPACE = _SCRIPT_DIR
+    VOCAB_MD = _SCRIPT_DIR / "vocabulary.md"
+    TRACKER_MD = _SCRIPT_DIR / "english-tracker.md"
+    INBOX_MD = _SCRIPT_DIR / "inbox.md"
+    VOCAB_HTML = _SCRIPT_DIR / "_site" / "index.html"
 
 _CHUNK_ROW_RE = re.compile(
     r"^\|\s*(\d{4}-\d{2}-\d{2})\s*\|\s*(.+?)\s*\|\s*(.+?)\s*\|\s*(.+?)\s*\|\s*(.+?)\s*\|$"

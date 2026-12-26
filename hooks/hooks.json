@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "../scripts/hooks/agy-safety-guard",
+            "command": "./agy-safety-guard",
             "timeout": 5
           }
         ]
@@ -20,7 +20,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash ../scripts/hooks/fast_posttool.sh",
+            "command": "./agy-hooks posttool",
             "timeout": 5
           }
         ]
@@ -29,14 +29,14 @@
     "PreInvocation": [
       {
         "type": "command",
-        "command": "bash ../scripts/hooks/fast_preinvocation.sh",
+        "command": "./agy-hooks preinvocation",
         "timeout": 5
       }
     ],
     "Stop": [
       {
         "type": "command",
-        "command": "bash ../scripts/hooks/fast_stop.sh",
+        "command": "./agy-hooks stop",
         "timeout": 5
       }
     ]
