@@ -35,6 +35,8 @@ path_prepend "$HOME/go/bin"
 path_prepend "$HOME/.keploy/bin"
 export PATH
 export SCCACHE_IDLE_TIMEOUT=120
+export TF_PLUGIN_CACHE_DIR="$HOME/.cache/terraform-plugins"
+[ -d "$TF_PLUGIN_CACHE_DIR" ] || mkdir -p "$TF_PLUGIN_CACHE_DIR"
 
 # ---------------------------------------------------------------------------
 # Less / lesspipe (cached in ~/.cache/bash-init.sh below)
