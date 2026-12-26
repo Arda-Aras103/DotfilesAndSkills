@@ -34,6 +34,7 @@ path_prepend "$HOME/.local/go/bin"
 path_prepend "$HOME/go/bin"
 path_prepend "$HOME/.keploy/bin"
 export PATH
+export SCCACHE_IDLE_TIMEOUT=120
 
 # ---------------------------------------------------------------------------
 # Less / lesspipe (cached in ~/.cache/bash-init.sh below)
@@ -513,8 +514,9 @@ _load_cached_shell_init() {
     done
     if (( ! stale )); then
       for bin in atuin starship zoxide direnv; do
-        src="$(type -P "$bin" 2>/dev/null || true)"
-        [[ -n "$src" && "$src" -nt "$cache" ]] && { stale=1; break; }
+        for src in "/usr/bin/$bin" "$HOME/.local/bin/$bin"; do
+          [[ -e "$src" && "$src" -nt "$cache" ]] && { stale=1; break 2; }
+        done
       done
     fi
   fi
