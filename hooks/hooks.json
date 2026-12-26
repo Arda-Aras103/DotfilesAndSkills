@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ./pretool_safety_guard.py",
+            "command": "../scripts/hooks/agy-safety-guard",
             "timeout": 5
           }
         ]
@@ -16,11 +16,11 @@
   "post-edit-validator": {
     "PostToolUse": [
       {
-        "matcher": "run_command|write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content",
+        "matcher": "*",
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ./posttool_validator.py",
+            "command": "bash ../scripts/hooks/fast_posttool.sh",
             "timeout": 5
           }
         ]
@@ -29,36 +29,15 @@
     "PreInvocation": [
       {
         "type": "command",
-        "command": "python3 ./preinvocation_feedback.py",
+        "command": "bash ../scripts/hooks/fast_preinvocation.sh",
         "timeout": 5
       }
     ],
     "Stop": [
       {
         "type": "command",
-        "command": "python3 ./stop_verification_gate.py",
+        "command": "bash ../scripts/hooks/fast_stop.sh",
         "timeout": 5
-      }
-    ]
-  },
-  "friction-telemetry": {
-    "PostToolUse": [
-      {
-        "matcher": "*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 ./friction_logger.py",
-            "timeout": 3
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "type": "command",
-        "command": "python3 ./friction_logger.py",
-        "timeout": 3
       }
     ]
   }

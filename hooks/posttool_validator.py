@@ -11,9 +11,13 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from typing import Any
 
 from hook_common import (
     WRITE_FILE_TOOLS,
@@ -31,6 +35,7 @@ _DICT_FILENAMES = {"kelimeler.md", "vocabulary.md", "dictionary.md", "words.md"}
 _CARGO_VERIFY_RE = re.compile(
     r"(?:^|[;&|\n])\s*(?:(?:sudo|env|CARGO_TARGET_DIR=\S+)\s+)*cargo\s+(?:check|test|clippy|build)\b"
 )
+_RUSTC_VERIFY_RE = re.compile(r"(?:^|[;&|\n])\s*(?:(?:sudo|env)\s+)*rustc\b")
 _ZEN_MANIFEST_RE = re.compile(r"/projects/(?:desktop/zen-extensions/)?zen-[^/]+/manifest\.json$")
 
 
@@ -133,6 +138,8 @@ def _validate_json_file(path: Path) -> list[str]:
 
 def _validate_shell_file(path: Path) -> list[str]:
     """Syntax-check Bash scripts via `bash -n` without executing them."""
+    import subprocess
+
     try:
         res = subprocess.run(
             ["bash", "-n", str(path)],
@@ -149,18 +156,49 @@ def _validate_shell_file(path: Path) -> list[str]:
     return []
 
 
+def _find_ruff_bin() -> str | None:
+    """Locate ruff binary on PATH or user-local uv tool bin."""
+    found = shutil.which("ruff")
+    if found:
+        return found
+    local = Path.home() / ".local" / "bin" / "ruff"
+    if local.is_file() and os.access(local, os.X_OK):
+        return str(local)
+    return None
+
+
 def _validate_python_file(path: Path) -> list[str]:
-    """Syntax-check Python source in memory without creating __pycache__ artifacts."""
+    """Syntax-check Python source and run fast fatal-only ruff lint when installed."""
     try:
         src = path.read_text(encoding="utf-8")
         compile(src, str(path), "exec")
-        return []
     except SyntaxError as exc:
         return [f"Python SyntaxError at line {exc.lineno}: {exc.msg}."]
+
+    ruff_bin = _find_ruff_bin()
+    if not ruff_bin:
+        return []
+    try:
+        res = subprocess.run(
+            [ruff_bin, "check", "--no-cache", "--output-format", "concise", "--select", "E9,F63,F7,F82", str(path)],
+            text=True,
+            capture_output=True,
+            timeout=2,
+            check=False,
+        )
+    except (subprocess.TimeoutExpired, OSError):
+        return []
+    if res.returncode != 0:
+        issues = [line.strip() for line in res.stdout.splitlines() if line.strip() and not line.startswith("Found ")]
+        if issues:
+            return [f"Ruff: {issues[0]}"]
+    return []
 
 
 def _validate_vocabulary_file(path: Path) -> list[str]:
     """Run vocabulary validate_dict.py when a dictionary markdown file changes."""
+    import subprocess
+
     script = Path(__file__).resolve().parents[2] / ".agents" / "skills" / "english" / "scripts" / "validate_dict.py"
     if not script.exists():
         return []
@@ -258,6 +296,15 @@ def process_posttool_payload(payload: dict[str, Any], state_dir: str | Path = "/
             else:
                 state["pending_cargo"] = []
             save_state(state_path, state)
+        elif _RUSTC_VERIFY_RE.search(cmd) and state["pending_cargo"]:
+            remaining = [
+                p
+                for p in state["pending_cargo"]
+                if _find_cargo_root(Path(p)) is not None or Path(p).name not in cmd
+            ]
+            if remaining != state["pending_cargo"]:
+                state["pending_cargo"] = remaining
+                save_state(state_path, state)
 
 
 def main() -> int:

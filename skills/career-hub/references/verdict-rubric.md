@@ -2,7 +2,7 @@
 
 ## Verification Fallback Chain
 1. Standard HTTP fetch or `defuddle parse "<URL>" --md`.
-2. If JS/SPA shell returns empty, use the `browser` subagent or `./.agents/skills/media-web-archiver/scripts/archive.sh "<URL>"`.
+2. If JS/SPA shell returns empty, use the `browser` subagent or `./.agents/skills/media/scripts/archive.sh "<URL>"`.
 3. Never rely solely on aggregators (`guncel-egitim.org`, `bursumcepte.com`, `ogrenciburs.org`, `ogrenciislerim.com`, social posts).
 
 ## Mode 1 — TR Lisans Scholarship Starter Domains & Trust Scale

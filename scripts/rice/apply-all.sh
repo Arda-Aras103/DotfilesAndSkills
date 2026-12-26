@@ -28,7 +28,7 @@ bash "$DIR/gtk-rice.sh"
 bash "$DIR/zen-rice.sh" || echo "[Warn] Zen profile not found; launch Zen once and run zen-rice.sh."
 bash "$DIR/zed-rice.sh"
 bash "$DIR/obsidian-rice.sh" "$DIR/../../notes" || echo "[Warn] Obsidian vault not ready; run obsidian-rice.sh later."
-bash "$DIR/gaming-rice.sh" || echo "[Warn] Steam/Heroic gaming theme partially skipped."
+bash "$DIR/gaming-rice.sh" || echo "[Warn] Steam gaming theme partially skipped."
 bash "$DIR/gui-extras-rice.sh"
 bash "$DIR/panel-hiding-toggle.sh" install-shortcut
 bash "$DIR/wallpaper-cycle.sh" install-shortcut

@@ -1,6 +1,6 @@
 # Vocabulary Dictionary Entry Template
 
-Preserve exact tight spacing (no blank line after `## kelime`, between `- **...**` items, or after `### Örnek`; single blank line before `###` subheadings and around `---`) so `.agents/skills/vocabulary/scripts/validate_dict.py` passes cleanly:
+Preserve exact tight spacing (no blank line after `## kelime`, between `- **...**` items, or after `### Örnek`; single blank line before `###` subheadings and around `---`) so `.agents/skills/english/scripts/validate_dict.py` passes cleanly:
 
 ```markdown
 ## kelime

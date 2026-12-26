@@ -17,6 +17,10 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+_HOOKS_DIR = str(Path(__file__).resolve().parents[1] / "hooks")
+if _HOOKS_DIR not in sys.path:
+    sys.path.insert(0, _HOOKS_DIR)
+
 from friction_logger import redact_text
 
 WORKSPACE_ROOT = Path(__file__).resolve().parents[2]
@@ -226,8 +230,9 @@ def audit_rules_and_skills(
             *workspace_root.glob("projects/**/AGENTS.md"),
         }
     )
+    _SKIP_DIRS = {"node_modules", ".venv", "target", "dist", ".git", ".amplify"}
     for rpath in rule_candidates:
-        if not rpath.is_file():
+        if not rpath.is_file() or any(part in _SKIP_DIRS for part in rpath.parts):
             continue
         size = rpath.stat().st_size
         status = "OVER_CAP" if size > RULE_BYTE_CAP else ("WARN" if size >= RULE_WARN_BYTES else "OK")

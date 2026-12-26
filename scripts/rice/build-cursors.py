@@ -33,20 +33,6 @@ THEMES = {
             "blue": (125, 207, 255),  # #7dcfff
         },
     },
-    "Bibata-Rei-Ayanami": {
-        "slug": "rei-ayanami",
-        "comment": "Bibata Modern cursor themed for Rei Ayanami (Ice Dark / NERV)",
-        "custom_variant": "Bibata-Rei-Longinus",
-        "custom_comment": "Bibata Modern + Spear of Longinus cursor themed for Rei Ayanami",
-        "body": (13, 17, 26),       # #0d111a
-        "outline": (224, 62, 82),   # #e03e52
-        "accents": {
-            "red": (224, 62, 82),     # #e03e52
-            "amber": (240, 179, 92),  # #f0b35c
-            "green": (111, 214, 200), # #6fd6c8
-            "blue": (136, 201, 242),  # #88c9f2
-        },
-    },
 }
 
 

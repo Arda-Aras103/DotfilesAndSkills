@@ -6,10 +6,11 @@ from __future__ import annotations
 import datetime as dt
 import json
 import re
-from collections import Counter
 from pathlib import Path
-from typing import Any
-from urllib.parse import urlsplit
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from typing import Any
 
 from hook_common import emit_json, read_hook_payload
 
@@ -66,6 +67,8 @@ _FRICTION_NUM_RE = re.compile(r"\b(?:0x[0-9a-fA-F]+|\d{3,})\b|line \d+|col \d+")
 
 def _normalize_url(raw_url: str) -> str | None:
     """Normalize a URL for cross-file deduplication, ignoring generic listing roots."""
+    from urllib.parse import urlsplit
+
     try:
         parts = urlsplit(raw_url.strip())
     except ValueError:
@@ -287,6 +290,8 @@ def check_friction_backlog(
     """Return a zero-token alert if recent friction events exceed threshold."""
     if not log_path.is_file():
         return None
+    from collections import Counter
+
     since = dt.datetime(today.year, today.month, today.day, tzinfo=dt.timezone.utc) - dt.timedelta(days=window_days)
     total = 0
     err_counts: Counter[tuple[str, str]] = Counter()

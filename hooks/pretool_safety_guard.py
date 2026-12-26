@@ -11,9 +11,10 @@ from __future__ import annotations
 
 import posixpath
 import re
-import shlex
-from pathlib import PurePosixPath
-from typing import Any
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from typing import Any
 
 from hook_common import (
     ALL_FILE_TOOLS,
@@ -94,16 +95,23 @@ _SECRET_ENV_RE = re.compile(
 _HOOK_SELF_SUFFIXES = (
     "/.agents/hooks.json",
     "/scripts/hooks/pretool_safety_guard.py",
+    "/scripts/hooks/safety_guard.rs",
+    "/scripts/hooks/agy-safety-guard",
     "/scripts/hooks/posttool_validator.py",
     "/scripts/hooks/preinvocation_feedback.py",
     "/scripts/hooks/stop_verification_gate.py",
     "/scripts/hooks/session_start_context.py",
     "/scripts/hooks/hook_common.py",
     "/scripts/hooks/friction_logger.py",
+    "/scripts/hooks/posttool_dispatch.py",
+    "/scripts/hooks/stop_dispatch.py",
+    "/scripts/hooks/fast_preinvocation.sh",
+    "/scripts/hooks/fast_posttool.sh",
+    "/scripts/hooks/fast_stop.sh",
     "/scripts/agent/opencode_worker.py",
 )
 _HOOK_MUTATION_CMD_RE = re.compile(
-    r"(?:>|>>|\b(?:rm|mv|cp|tee|sed\s+-i|truncate)\b)[^\n]*(?:\.agents/hooks\.json|pretool_safety_guard\.py|posttool_validator\.py|preinvocation_feedback\.py|stop_verification_gate\.py|session_start_context\.py|hook_common\.py|opencode_worker\.py)"
+    r"(?:>|>>|\b(?:rm|mv|cp|tee|sed\s+-i|truncate)\b)[^\n]*(?:\.agents/hooks\.json|pretool_safety_guard\.py|safety_guard\.rs|agy-safety-guard|posttool_validator\.py|preinvocation_feedback\.py|stop_verification_gate\.py|session_start_context\.py|hook_common\.py|friction_logger\.py|posttool_dispatch\.py|stop_dispatch\.py|fast_preinvocation\.sh|fast_posttool\.sh|fast_stop\.sh|opencode_worker\.py)"
 )
 _ENV_SAFE_SUFFIXES = (".example", ".sample", ".template", ".dist")
 _SHELL_INTERPRETERS = {"sh", "bash", "zsh", "dash", "ksh"}
@@ -111,6 +119,8 @@ _SHELL_INTERPRETERS = {"sh", "bash", "zsh", "dash", "ksh"}
 
 def _split_shell_segments(command: str) -> list[list[str]]:
     """Split a shell command string into pipeline/statement token lists."""
+    import shlex
+
     lexer = shlex.shlex(command, posix=True, punctuation_chars=";|&")
     lexer.whitespace_split = True
     segments: list[list[str]] = []
@@ -215,7 +225,7 @@ def _evaluate_rm_segment(cmd_tokens: list[str], saw_sudo: bool) -> tuple[str, st
 
 def _is_sensitive_env_file(path_str: str) -> bool:
     """Return True for active .env files while ignoring .env.example/.sample templates."""
-    name = PurePosixPath(path_str.rstrip("/")).name
+    name = posixpath.basename(path_str.rstrip("/"))
     if not (name == ".env" or name.startswith(".env.")):
         return False
     return not name.endswith(_ENV_SAFE_SUFFIXES)

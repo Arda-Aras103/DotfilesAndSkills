@@ -8,13 +8,14 @@ emitting `{}` and never blocking agent execution.
 
 from __future__ import annotations
 
-import datetime as dt
 import json
 import os
-import re
-import threading
-from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import datetime as dt
+    from pathlib import Path
+    from typing import Any
 
 from hook_common import (
     ALL_FILE_TOOLS,
@@ -24,8 +25,8 @@ from hook_common import (
     read_hook_payload,
 )
 
-WORKSPACE_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_LOG_PATH = WORKSPACE_ROOT / "logs" / "agent-friction.jsonl"
+WORKSPACE_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+DEFAULT_LOG_PATH = os.path.join(WORKSPACE_ROOT, "logs", "agent-friction.jsonl")
 MAX_LOG_LINES = 2000
 TRIM_KEEP_LINES = 1000
 ABNORMAL_STOP_REASONS = frozenset(
@@ -37,21 +38,30 @@ ABNORMAL_STOP_REASONS = frozenset(
     }
 )
 
-_SECRET_SUBS: tuple[tuple[re.Pattern[str], str], ...] = (
-    (re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?-----END [A-Z0-9 ]*PRIVATE KEY-----", re.S), "[REDACTED_KEY]"),
-    (re.compile(r"\bAIza[0-9A-Za-z_-]{8,}\b"), "AIza***"),
-    (re.compile(r"\bsk-(?:ant-|proj-|or-|live-|test-)?[0-9A-Za-z_-]{8,}\b"), "sk-***"),
-    (re.compile(r"\bgh[pousr]_[0-9A-Za-z]{8,}\b"), "gh***"),
-    (re.compile(r"\bAKIA[0-9A-Z]{8,}\b"), "AKIA***"),
-    (re.compile(r"(?i)\b(bearer)\s+[A-Za-z0-9._~+/=-]{8,}"), r"\1 ***"),
-    (re.compile(r"(?i)\b([A-Z0-9_]*(?:TOKEN|SECRET|PASSWORD|API_KEY|PASSWD|AUTH)[A-Z0-9_]*)\s*=\s*(['\"]?)[^\s'\"&;]+\2"), r"\1=***"),
-)
+_SECRET_SUBS: tuple[tuple[Any, str], ...] | None = None
+
+
+def _get_secret_subs() -> tuple[tuple[Any, str], ...]:
+    global _SECRET_SUBS
+    if _SECRET_SUBS is None:
+        import re
+
+        _SECRET_SUBS = (
+            (re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?-----END [A-Z0-9 ]*PRIVATE KEY-----", re.S), "[REDACTED_KEY]"),
+            (re.compile(r"\bAIza[0-9A-Za-z_-]{8,}\b"), "AIza***"),
+            (re.compile(r"\bsk-(?:ant-|proj-|or-|live-|test-)?[0-9A-Za-z_-]{8,}\b"), "sk-***"),
+            (re.compile(r"\bgh[pousr]_[0-9A-Za-z]{8,}\b"), "gh***"),
+            (re.compile(r"\bAKIA[0-9A-Z]{8,}\b"), "AKIA***"),
+            (re.compile(r"(?i)\b(bearer)\s+[A-Za-z0-9._~+/=-]{8,}"), r"\1 ***"),
+            (re.compile(r"(?i)\b([A-Z0-9_]*(?:TOKEN|SECRET|PASSWORD|API_KEY|PASSWD|AUTH)[A-Z0-9_]*)\s*=\s*(['\"]?)[^\s'\"&;]+\2"), r"\1=***"),
+        )
+    return _SECRET_SUBS
 
 
 def redact_text(raw: str, max_len: int = 240) -> str:
     """Mask common credential patterns and bound length for safe local logging."""
     cleaned = " ".join(str(raw).split())
-    for pattern, repl in _SECRET_SUBS:
+    for pattern, repl in _get_secret_subs():
         cleaned = pattern.sub(repl, cleaned)
     if len(cleaned) > max_len:
         return cleaned[: max_len - 3] + "..."
@@ -82,13 +92,15 @@ def build_friction_record(
         elif "terminationReason" in payload:
             event = "Stop"
 
-    ts = (now or dt.datetime.now(dt.timezone.utc)).astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     conv_id = str(payload.get("conversationId") or "")[:64]
 
     if event == "PostToolUse":
         err = str(payload.get("error") or "").strip()
         if not err:
             return None
+        import datetime as dt
+
+        ts = (now or dt.datetime.now(dt.timezone.utc)).astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         tool_call = payload.get("toolCall") if isinstance(payload.get("toolCall"), dict) else {}
         tool_name = str(tool_call.get("name") or "unknown")
         args = tool_call.get("args") if isinstance(tool_call.get("args"), dict) else {}
@@ -107,6 +119,9 @@ def build_friction_record(
         err = str(payload.get("error") or "").strip()
         if reason not in ABNORMAL_STOP_REASONS and not err:
             return None
+        import datetime as dt
+
+        ts = (now or dt.datetime.now(dt.timezone.utc)).astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         return {
             "ts": ts,
             "event": "Stop",
@@ -121,6 +136,8 @@ def build_friction_record(
 
 def _rotate_if_needed(log_path: Path, max_lines: int = MAX_LOG_LINES, keep_lines: int = TRIM_KEEP_LINES) -> None:
     """Trim oldest entries atomically when log_path exceeds max_lines."""
+    import threading
+
     try:
         lines = log_path.read_text(encoding="utf-8").splitlines()
     except OSError:
@@ -150,6 +167,8 @@ def record_friction_payload(
     record = build_friction_record(payload, now=now)
     if record is None:
         return None
+    from pathlib import Path
+
     target_path = Path(log_path)
     target_path.parent.mkdir(parents=True, exist_ok=True)
     with target_path.open("a", encoding="utf-8") as fh:

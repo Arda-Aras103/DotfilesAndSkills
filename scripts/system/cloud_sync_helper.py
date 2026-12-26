@@ -21,7 +21,7 @@ AUTOMATION_BUNDLE: tuple[tuple[str, str], ...] = (
     (".agents/skills/career-hub/SKILL.md", "opportunity-scan-SKILL.md"),
     (".agents/skills/career-hub/references/sources.md", "opportunity-scan-sources.md"),
     ("configs/zen/hidden-opportunities.txt", "hidden-opportunities.txt"),
-    ("scripts/career_board_check.py", "career_board_check.py"),
+    ("scripts/career/career_board_check.py", "career_board_check.py"),
 )
 
 

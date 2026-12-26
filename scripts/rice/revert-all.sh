@@ -37,7 +37,7 @@ run_step "$DIR/music-revert.sh"
 run_step "$DIR/desktop-widgets-revert.sh"
 run_step "$DIR/desktop-revert.sh"
 run_step "$DIR/panel-revert.sh"
-rm -rf "$HOME/.config/panel-colorizer/presets/TokyoNight" "$HOME/.config/panel-colorizer/presets/ReiAyanami"
+rm -rf "$HOME/.config/panel-colorizer/presets/TokyoNight"
 
 echo "=== [5/5] Reverting KDE Desktop, KWin, Shortcuts & Settings ==="
 [[ -x "$DIR/panel-hiding-toggle.sh" ]] && "$DIR/panel-hiding-toggle.sh" remove-shortcut || true
@@ -49,9 +49,7 @@ run_step "$DIR/settings-clean-revert.sh"
 run_step "$DIR/ergonomics-revert.sh"
 run_step "$DIR/windows-revert.sh"
 command -v plasma-apply-colorscheme >/dev/null 2>&1 && plasma-apply-colorscheme BreezeDark >/dev/null 2>&1 || true
-for t in TokyoNight ReiAyanami RosePine CatppuccinMocha GruvboxDark Nord Kanagawa; do
-  rm -f "$HOME/.local/share/color-schemes/$t.colors"
-done
+rm -f "$HOME/.local/share/color-schemes/TokyoNight.colors"
 run_step "$DIR/kde-hyprland-revert.sh"
 
 echo ""

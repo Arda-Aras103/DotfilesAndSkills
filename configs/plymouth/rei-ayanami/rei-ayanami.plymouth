@@ -1,8 +1,0 @@
-[Plymouth Theme]
-Name=Rei Ayanami (EVA-00)
-Description=Minimal NERV EVA-00 / Rei Ice Dark Plymouth boot splash
-ModuleName=script
-
-[script]
-ImageDir=/usr/share/plymouth/themes/rei-ayanami
-ScriptFile=/usr/share/plymouth/themes/rei-ayanami/rei-ayanami.script

@@ -90,7 +90,7 @@ if cfg_dst.exists():
 cfg_dst.mkdir()
 
 for item in sorted(cfg_src.iterdir()):
-    if item.name in {"bash", "bashrc", "state"}:
+    if item.name in {"bash", "bashrc", "state"} or ".bak" in item.name or item.name.endswith(".bak"):
         continue
     dst = cfg_dst / item.name
     if item.is_dir():
@@ -98,7 +98,7 @@ for item in sorted(cfg_src.iterdir()):
             item,
             dst,
             ignore=shutil.ignore_patterns(
-                "__pycache__", "*.pyc", "login-photo.jpg", "hidden-opportunities.txt"
+                "__pycache__", "*.pyc", "*.bak", "*.bak-*", "login-photo.jpg", "hidden-opportunities.txt"
             ),
         )
     else:

@@ -6,6 +6,9 @@ PROJECTS_DIR="/home/ardaaras/antigravity/projects"
 LOG_FILE="/home/ardaaras/antigravity/logs/weekly-git-status.log"
 mkdir -p "$(dirname "$LOG_FILE")"
 
+# Keep compact zero-token workspace file map fresh alongside the weekly timer.
+python3 /home/ardaaras/antigravity/scripts/agent/update_repo_map.py >/dev/null 2>&1 || true
+
 STAMP="$(date '+%Y-%m-%d %H:%M %Z')"
 DIRTY_LINES=()
 

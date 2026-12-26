@@ -52,12 +52,7 @@ for ver in gtk-3.0 gtk-4.0; do
   fi
 done
 
-CURR_SCHEME="$(kreadconfig6 --file kdeglobals --group General --key ColorScheme 2>/dev/null || true)"
-if [[ "$CURR_SCHEME" == "ReiAyanami" ]]; then
-  TARGET_CURSOR="Bibata-Rei-Ayanami"
-else
-  TARGET_CURSOR="Bibata-Tokyo-Night"
-fi
+TARGET_CURSOR="Bibata-Tokyo-Night"
 
 bash "$SCRIPT_DIR/apply-cursor-theme.sh" "$TARGET_CURSOR" 24
 

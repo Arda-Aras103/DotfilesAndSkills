@@ -9,6 +9,8 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, TextIO
@@ -17,6 +19,10 @@ DEFAULT_WORKSPACE_ROOT = Path(__file__).resolve().parents[2]
 ALLOWED_AGENTS = ("build", "explore", "plan")
 DEFAULT_TIMEOUT_SEC = 120
 MAX_TIMEOUT_SEC = 600
+MODEL_COOLDOWN_SEC = 600
+MIN_COOLDOWN_SEC = 30
+MAX_COOLDOWN_SEC = 1800
+DEFAULT_HEALTH_PATH = Path("/tmp/opencode-worker-health.json")
 MCP_PROTOCOL_VERSION = "2025-03-26"
 
 DEFAULT_MODEL_CHAIN = (
@@ -359,6 +365,123 @@ def record_usage_ledger(
         pass
 
 
+def _default_health_path() -> Path:
+    custom = os.environ.get("OPENCODE_WORKER_HEALTH_PATH", "").strip()
+    return Path(custom) if custom else DEFAULT_HEALTH_PATH
+
+
+def load_model_health(health_path: Path | None = None) -> dict[str, Any]:
+    """Load persisted model health/cooldown cache, returning empty structure if absent/corrupt."""
+    default: dict[str, Any] = {
+        "last_good_model": "",
+        "last_good_by_scope": {},
+        "cooldown_until": {},
+        "provider_cooldown_until": {},
+    }
+    target = health_path or _default_health_path()
+    if not target.is_file():
+        return default
+    try:
+        data = json.loads(target.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            return default
+        return {
+            "last_good_model": str(data.get("last_good_model") or ""),
+            "last_good_by_scope": dict(data.get("last_good_by_scope") or {}) if isinstance(data.get("last_good_by_scope"), dict) else {},
+            "cooldown_until": {
+                str(k): float(v)
+                for k, v in (data.get("cooldown_until") or {}).items()
+                if isinstance(v, (int, float))
+            }
+            if isinstance(data.get("cooldown_until"), dict)
+            else {},
+            "provider_cooldown_until": {
+                str(k): float(v)
+                for k, v in (data.get("provider_cooldown_until") or {}).items()
+                if isinstance(v, (int, float))
+            }
+            if isinstance(data.get("provider_cooldown_until"), dict)
+            else {},
+        }
+    except Exception:
+        return default
+
+
+def save_model_health(health: dict[str, Any], health_path: Path | None = None, *, now: float | None = None) -> None:
+    """Prune expired cooldowns and persist health cache atomically."""
+    ts = time.time() if now is None else float(now)
+    target = health_path or _default_health_path()
+    pruned = {
+        "last_good_model": str(health.get("last_good_model") or ""),
+        "last_good_by_scope": dict(health.get("last_good_by_scope") or {}),
+        "cooldown_until": {
+            k: float(v)
+            for k, v in (health.get("cooldown_until") or {}).items()
+            if isinstance(v, (int, float)) and float(v) > ts
+        },
+        "provider_cooldown_until": {
+            k: float(v)
+            for k, v in (health.get("provider_cooldown_until") or {}).items()
+            if isinstance(v, (int, float)) and float(v) > ts
+        },
+    }
+    tmp = target.with_name(f".{target.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        tmp.write_text(json.dumps(pruned, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        os.replace(tmp, target)
+    except OSError:
+        pass
+    finally:
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
+def prioritize_models_by_health(
+    models: list[str],
+    health: dict[str, Any],
+    *,
+    now: float | None = None,
+    scope: str = "auto",
+) -> list[str]:
+    """Move last-known-good model to front and push cooled-down models to the back."""
+    if len(models) <= 1:
+        return list(models)
+    ts = time.time() if now is None else float(now)
+    model_cd = health.get("cooldown_until") or {}
+    prov_cd = health.get("provider_cooldown_until") or {}
+
+    healthy: list[str] = []
+    cooled: list[tuple[float, str]] = []
+    for cand in models:
+        prov = cand.split("/", 1)[0]
+        until = max(float(model_cd.get(cand, 0.0) or 0.0), float(prov_cd.get(prov, 0.0) or 0.0))
+        if until > ts:
+            cooled.append((until, cand))
+        else:
+            healthy.append(cand)
+
+    by_scope = health.get("last_good_by_scope") or {}
+    preferred = by_scope.get(scope) or (health.get("last_good_model") if scope == "auto" else "")
+    if preferred and preferred in healthy:
+        healthy.remove(preferred)
+        healthy.insert(0, preferred)
+
+    cooled.sort(key=lambda item: item[0])
+    return healthy + [cand for _, cand in cooled]
+
+
+def _cooldown_seconds_from_error(err: dict[str, Any] | None) -> float:
+    """Compute bounded cooldown duration, honoring retryAfterMs when supplied."""
+    if isinstance(err, dict):
+        retry_ms = err.get("retryAfterMs")
+        if isinstance(retry_ms, (int, float)) and retry_ms > 0:
+            return float(max(MIN_COOLDOWN_SEC, min(retry_ms / 1000.0, MAX_COOLDOWN_SEC)))
+    return float(MODEL_COOLDOWN_SEC)
+
+
 def run_opencode_task(
     prompt: str,
     model: str | None = None,
@@ -369,8 +492,10 @@ def run_opencode_task(
     allowed_root: Path = DEFAULT_WORKSPACE_ROOT,
     runner: CommandRunner | None = None,
     ledger_path: Path | None = None,
+    health_path: Path | None = None,
+    now_ts: float | None = None,
 ) -> dict[str, Any]:
-    """Run a delegated OpenCode task with automatic fallback on rate limits."""
+    """Run a delegated OpenCode task with automatic fallback and circuit-breaker health cache."""
     clean_prompt = prompt.strip()
     if not clean_prompt:
         raise ValueError("prompt must not be empty")
@@ -388,7 +513,12 @@ def run_opencode_task(
     resolved_dir = resolve_workdir(workdir, allowed_root=allowed_root)
     attached = resolve_attach_files(files, resolved_dir, allowed_root=allowed_root)
     timeout = _clamp_timeout(timeout_sec)
-    models = load_model_chain(model)
+    raw_models = load_model_chain(model)
+    scope = "copilot" if (model or "").strip().lower() in {"copilot", "github-copilot"} else "auto"
+    use_health = health_path is not None or runner is None
+    ts = time.time() if now_ts is None else float(now_ts)
+    health = load_model_health(health_path) if use_health else {}
+    models = prioritize_models_by_health(raw_models, health, now=ts, scope=scope) if use_health else raw_models
     exec_fn = runner or _default_subprocess_runner
 
     attempts: list[dict[str, Any]] = []
@@ -446,6 +576,10 @@ def run_opencode_task(
                 "response_text": parsed["response_text"],
                 "error": err_detail,
             }
+            if use_health:
+                cd_sec = _cooldown_seconds_from_error(err_detail if isinstance(err_detail, dict) else None)
+                health.setdefault("cooldown_until", {})[candidate_model] = ts + cd_sec
+                save_model_health(health, health_path, now=ts)
             if is_transient_limit_error(parsed, partial_err, 1):
                 continue
             return last_result
@@ -471,6 +605,12 @@ def run_opencode_task(
             )
 
         if not failed:
+            if use_health:
+                health["last_good_model"] = candidate_model
+                health.setdefault("last_good_by_scope", {})[scope] = candidate_model
+                health.setdefault("cooldown_until", {}).pop(candidate_model, None)
+                health.setdefault("provider_cooldown_until", {}).pop(provider_id, None)
+                save_model_health(health, health_path, now=ts)
             return {
                 "ok": True,
                 "model_used": candidate_model,
@@ -501,6 +641,12 @@ def run_opencode_task(
         err_type = str((parsed.get("error") or {}).get("type", "")).lower()
         if err_type == "provider.free-limit":
             exhausted_providers.add(provider_id)
+        if use_health:
+            cd_sec = _cooldown_seconds_from_error(parsed.get("error"))
+            health.setdefault("cooldown_until", {})[candidate_model] = ts + cd_sec
+            if err_type == "provider.free-limit":
+                health.setdefault("provider_cooldown_until", {})[provider_id] = ts + cd_sec
+            save_model_health(health, health_path, now=ts)
 
     return last_result or {"ok": False, "attempts": attempts, "error": {"message": "no models attempted"}}
 

@@ -20,6 +20,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import threading
 import time
 from typing import Any, Callable, Sequence
 
@@ -29,8 +30,10 @@ GAME_AUDIO_PRESET = "CMF-Buds-2-Cinema-Game"
 DEFAULT_RESTORE_PRESET = "CMF-Buds-2-Clarity"
 CMF_SINK_MATCH = "cmf buds 2"
 
-DEFAULT_POLL_SEC = 4.0
+DEFAULT_POLL_SEC = 6.0
 DEFAULT_COOLDOWN_POLLS = 2
+
+_CMDLINE_COMM_PREFIXES = (b"reaper", b"python", b"java", b"umu", b"prismlauncher")
 
 SHORTCUT_DESKTOP_NAME = "game-mode-toggle.desktop"
 # Qt::META (0x10000000) | Qt::SHIFT (0x02000000) | Qt::Key_G (0x47) = 301989959
@@ -95,40 +98,51 @@ def detect_activity(
 
     Returns ("game", label), ("media", label), or (None, None).
     Games always take precedence over media players (mpv).
+    Only opens /proc/<pid>/cmdline for candidate comms (reaper/python/java/umu/prismlauncher).
     """
     ignore_pid = os.getpid() if self_pid is None else self_pid
+    proc_str = str(proc_root)
     try:
-        entries = list(proc_root.iterdir())
+        entries = os.scandir(proc_str)
     except OSError:
         return None, None
 
     media_match: str | None = None
-    for entry in entries:
-        name = entry.name
-        if not name.isdigit():
-            continue
-        pid = int(name)
-        if pid == ignore_pid:
-            continue
-        try:
-            comm = (entry / "comm").read_text(encoding="utf-8", errors="ignore").strip()
-            if comm == "wineserver":
-                return "game", f"wineserver (pid {pid})"
-            if comm == "mpv" and media_match is None:
-                media_match = f"mpv (pid {pid})"
+    with entries:
+        for entry in entries:
+            name = entry.name
+            if not name.isdigit():
                 continue
-            raw_cmd = (entry / "cmdline").read_bytes()
-        except OSError:
-            continue
-        if not raw_cmd:
-            continue
-        cmdline = raw_cmd.replace(b"\x00", b" ").decode("utf-8", errors="ignore")
-        if "reaper SteamLaunch" in cmdline:
-            return "game", f"SteamLaunch (pid {pid})"
-        if "umu-run" in cmdline:
-            return "game", f"umu-run (pid {pid})"
-        if "net.minecraft" in cmdline or ("org.prismlauncher" in cmdline and "java" in cmdline):
-            return "game", f"Minecraft (pid {pid})"
+            pid = int(name)
+            if pid == ignore_pid:
+                continue
+            try:
+                with open(f"{proc_str}/{name}/comm", "rb") as fh:
+                    comm = fh.read(32).strip()
+            except OSError:
+                continue
+            if comm == b"wineserver":
+                return "game", f"wineserver (pid {pid})"
+            if comm == b"mpv":
+                if media_match is None:
+                    media_match = f"mpv (pid {pid})"
+                continue
+            if not comm.startswith(_CMDLINE_COMM_PREFIXES):
+                continue
+            try:
+                with open(f"{proc_str}/{name}/cmdline", "rb") as fh:
+                    raw_cmd = fh.read(4096)
+            except OSError:
+                continue
+            if not raw_cmd:
+                continue
+            cmdline = raw_cmd.replace(b"\x00", b" ")
+            if b"reaper SteamLaunch" in cmdline:
+                return "game", f"SteamLaunch (pid {pid})"
+            if b"umu-run" in cmdline:
+                return "game", f"umu-run (pid {pid})"
+            if b"net.minecraft" in cmdline or (b"org.prismlauncher" in cmdline and b"java" in cmdline):
+                return "game", f"Minecraft (pid {pid})"
 
     if media_match is not None:
         return "media", media_match
@@ -197,23 +211,36 @@ class GameModeController:
         self._which = which or shutil.which
         self.dry_run = dry_run
         self._log = log or (lambda msg: print(f"[game-mode] {msg}", flush=True))
+        self._cfg_sig: tuple[int, int] | None = None
+        self._cfg_cache: dict[str, Any] | None = None
 
     @staticmethod
     def _default_run(cmd: Sequence[str]) -> subprocess.CompletedProcess[str]:
         return subprocess.run(cmd, capture_output=True, text=True, timeout=10, check=False)
 
     def load_config(self) -> dict[str, Any]:
-        cfg = _read_json(self.paths.config_path)
+        try:
+            st = os.stat(self.paths.config_path)
+            sig: tuple[int, int] = (st.st_mtime_ns, st.st_size)
+        except OSError:
+            sig = (-1, -1)
+        if self._cfg_sig == sig and self._cfg_cache is not None:
+            return dict(self._cfg_cache)
+
+        cfg = _read_json(self.paths.config_path) if sig[0] != -1 else {}
         mode = cfg.get("mode", DEFAULT_MODE)
         if mode not in VALID_MODES:
             mode = DEFAULT_MODE
-        return {
+        resolved = {
             "mode": mode,
             "game_preset": str(cfg.get("game_preset") or GAME_AUDIO_PRESET),
             "sink_match": str(cfg.get("sink_match") or CMF_SINK_MATCH),
             "poll_sec": float(cfg.get("poll_sec") or DEFAULT_POLL_SEC),
             "cooldown_polls": int(cfg.get("cooldown_polls") or DEFAULT_COOLDOWN_POLLS),
         }
+        self._cfg_sig = sig
+        self._cfg_cache = resolved
+        return dict(resolved)
 
     def save_mode(self, mode: str) -> dict[str, Any]:
         if mode not in VALID_MODES:
@@ -222,6 +249,7 @@ class GameModeController:
         cfg["mode"] = mode
         if not self.dry_run:
             _atomic_write_json(self.paths.config_path, cfg)
+            self._cfg_sig = None
         return cfg
 
     def load_runtime(self) -> SessionSnapshot:
@@ -444,11 +472,10 @@ class GameModeController:
             snap = self.exit_game(snap)
 
         miss_count = 0
-        stop_requested = False
+        stop_event = threading.Event()
 
         def _handle_stop(signum: int, _frame: Any) -> None:
-            nonlocal stop_requested
-            stop_requested = True
+            stop_event.set()
 
         signal.signal(signal.SIGTERM, _handle_stop)
         signal.signal(signal.SIGINT, _handle_stop)
@@ -456,13 +483,11 @@ class GameModeController:
         cfg = self.load_config()
         self._log(f"Watcher started (mode={cfg['mode']}, poll={cfg['poll_sec']}s)")
 
-        while not stop_requested:
+        while not stop_event.is_set():
             kind, label = detect_activity(self.paths.proc_root)
             snap, miss_count = self.step_watch(snap, miss_count, label, activity_kind=kind or "game")
             poll_sec = max(1.0, self.load_config()["poll_sec"])
-            deadline = time.monotonic() + poll_sec
-            while not stop_requested and time.monotonic() < deadline:
-                time.sleep(min(0.5, max(0.05, deadline - time.monotonic())))
+            stop_event.wait(timeout=poll_sec)
 
         if snap.active:
             self.exit_game(snap)
