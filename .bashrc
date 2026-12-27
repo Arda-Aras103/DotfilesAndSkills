@@ -433,6 +433,12 @@ health() {
     rc=1
   fi
 
+  if command -v rtk >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
+    if out="$(rtk gain -f json 2>/dev/null | jq -r '.summary | "\(.total_commands // 0) cmds, \(.total_saved // 0) tokens saved (\((.avg_savings_pct // 0) * 10 | round / 10)%)"' 2>/dev/null)" && [[ -n "$out" ]]; then
+      printf '\033[36m[INFO]\033[0m rtk gain: %s\n' "$out"
+    fi
+  fi
+
   return "$rc"
 }
 # <<< workspace-workflow <<<

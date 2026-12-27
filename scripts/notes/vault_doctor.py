@@ -21,8 +21,8 @@ for _d in (_SCRIPTS_DIR, _HOOKS_DIR):
     if str(_d) not in sys.path:
         sys.path.insert(0, str(_d))
 
-from gdocs_md_to_obsidian import audit_file  # noqa: E402
-from session_start_context import (  # noqa: E402
+from gdocs_md_to_obsidian import audit_file
+from session_start_context import (
     _DATE_RE,
     extract_applied_keys,
     line_matches_applied,
@@ -30,7 +30,7 @@ from session_start_context import (  # noqa: E402
 
 _INBOX_UNCHECKED_RE = re.compile(r"^\s*[-*]\s+\[\s\]\s*")
 
-_FRONTMATTER_RE = re.compile(r"^---\n(.*?)\n---(?:\n|$)", re.S)
+_FRONTMATTER_RE = re.compile(r"^---\n(.*?)\n---(?:\n|$)", re.DOTALL)
 _REL_LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 _SCHEME_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
 _CAREER_STOP_SECTIONS = ("## Uymaz", "## Kapalı", "## Bakılmadı", "## Arşiv")
