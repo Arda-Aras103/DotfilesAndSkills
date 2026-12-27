@@ -33,9 +33,11 @@ from hook_common import (
 _SKILL_NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _DICT_FILENAMES = {"kelimeler.md", "vocabulary.md", "dictionary.md", "words.md"}
 _CARGO_VERIFY_RE = re.compile(
-    r"(?:^|[;&|\n])\s*(?:(?:sudo|env|CARGO_TARGET_DIR=\S+)\s+)*cargo\s+(?:check|test|clippy|build)\b"
+    r"(?:^|[;&|\n])\s*(?:(?:sudo|env|rtk(?:\s+-\S+)*(?:\s+(?:bypass|proxy|err|test|summary))?|CARGO_TARGET_DIR=\S+)\s+)*cargo\s+(?:check|test|clippy|build|nextest)\b"
 )
-_RUSTC_VERIFY_RE = re.compile(r"(?:^|[;&|\n])\s*(?:(?:sudo|env)\s+)*rustc\b")
+_RUSTC_VERIFY_RE = re.compile(
+    r"(?:^|[;&|\n])\s*(?:(?:sudo|env|rtk(?:\s+-\S+)*(?:\s+(?:bypass|proxy|err|test|summary))?)\s+)*rustc\b"
+)
 _ZEN_MANIFEST_RE = re.compile(r"/projects/(?:desktop/zen-extensions/)?zen-[^/]+/manifest\.json$")
 
 

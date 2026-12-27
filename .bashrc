@@ -405,10 +405,10 @@ health() {
   local rc=0
   local out
 
-  if out="$(python3 "$ws/scripts/notes/vault_doctor.py" 2>&1)"; then
-    printf '\033[32m[OK]\033[0m   vault_doctor\n'
+  if out="$(python3 "$ws/scripts/notes/vault_doctor.py" --lychee 2>&1)"; then
+    printf '\033[32m[OK]\033[0m   vault_doctor (--lychee)\n'
   else
-    printf '\033[31m[FAIL]\033[0m vault_doctor\n%s\n' "$out"
+    printf '\033[31m[FAIL]\033[0m vault_doctor (--lychee)\n%s\n' "$out"
     rc=1
   fi
 

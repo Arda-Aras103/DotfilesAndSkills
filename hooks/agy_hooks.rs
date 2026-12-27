@@ -967,19 +967,38 @@ fn is_env_assignment(tok: &str) -> bool {
     }
 }
 
+fn skip_verify_wrappers<'a>(toks: &mut std::iter::Peekable<std::str::SplitWhitespace<'a>>) {
+    while let Some(&t) = toks.peek() {
+        if t == "sudo" || t == "env" || is_env_assignment(t) {
+            toks.next();
+        } else if t == "rtk" {
+            toks.next();
+            while let Some(&f) = toks.peek() {
+                if f.starts_with('-') {
+                    toks.next();
+                } else {
+                    break;
+                }
+            }
+            if matches!(
+                toks.peek(),
+                Some(&"bypass" | &"proxy" | &"err" | &"test" | &"summary")
+            ) {
+                toks.next();
+            }
+        } else {
+            break;
+        }
+    }
+}
+
 fn cmd_has_cargo_verify(cmd: &str) -> bool {
     for seg in split_shell_segments(cmd) {
         let mut toks = seg.split_whitespace().peekable();
-        while let Some(&t) = toks.peek() {
-            if t == "sudo" || t == "env" || is_env_assignment(t) {
-                toks.next();
-            } else {
-                break;
-            }
-        }
+        skip_verify_wrappers(&mut toks);
         if toks.next() == Some("cargo") {
             if let Some(sub) = toks.next() {
-                if matches!(sub, "check" | "test" | "clippy" | "build") {
+                if matches!(sub, "check" | "test" | "clippy" | "build" | "nextest") {
                     return true;
                 }
             }
@@ -991,13 +1010,7 @@ fn cmd_has_cargo_verify(cmd: &str) -> bool {
 fn cmd_has_rustc(cmd: &str) -> bool {
     for seg in split_shell_segments(cmd) {
         let mut toks = seg.split_whitespace().peekable();
-        while let Some(&t) = toks.peek() {
-            if t == "sudo" || t == "env" || is_env_assignment(t) {
-                toks.next();
-            } else {
-                break;
-            }
-        }
+        skip_verify_wrappers(&mut toks);
         if toks.next() == Some("rustc") {
             return true;
         }
@@ -1564,6 +1577,14 @@ mod tests {
         .unwrap();
         process_posttool_payload(&rustc_p, &tmp);
         assert!(load_state(&state_file_for(&edit_p, &tmp)).pending_cargo.is_empty());
+
+        // rtk wrapper & cargo nextest matching
+        assert!(cmd_has_cargo_verify("rtk cargo test"));
+        assert!(cmd_has_cargo_verify("rtk cargo nextest run"));
+        assert!(cmd_has_cargo_verify("rtk bypass cargo clippy -- -D warnings"));
+        assert!(cmd_has_cargo_verify("cargo nextest run"));
+        assert!(cmd_has_rustc("rtk rustc -O solo.rs"));
+        assert!(!cmd_has_cargo_verify("rtk grep -n 'cargo test' README.md"));
         let _ = fs::remove_dir_all(&tmp);
     }
 

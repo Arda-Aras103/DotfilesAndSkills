@@ -461,6 +461,8 @@ struct Config {
     sink_match: String,
     poll_sec: f64,
     cooldown_polls: usize,
+    pause_kmusic: bool,
+    resume_kmusic_on_exit: bool,
 }
 
 impl Config {
@@ -473,6 +475,11 @@ impl Config {
         m.insert(
             "cooldown_polls".into(),
             Json::Num(self.cooldown_polls as f64, true),
+        );
+        m.insert("pause_kmusic".into(), Json::Bool(self.pause_kmusic));
+        m.insert(
+            "resume_kmusic_on_exit".into(),
+            Json::Bool(self.resume_kmusic_on_exit),
         );
         m
     }
@@ -488,6 +495,7 @@ struct SessionSnapshot {
     switched_power: bool,
     prev_cpu_boost: Option<String>,
     switched_boost: bool,
+    paused_kmusic: bool,
     actions: Vec<String>,
 }
 
@@ -526,6 +534,7 @@ impl SessionSnapshot {
                 .unwrap_or(Json::Null),
         );
         m.insert("switched_boost".into(), Json::Bool(self.switched_boost));
+        m.insert("paused_kmusic".into(), Json::Bool(self.paused_kmusic));
         m.insert(
             "actions".into(),
             Json::Arr(self.actions.iter().cloned().map(Json::Str).collect()),
@@ -562,6 +571,10 @@ impl SessionSnapshot {
                 .map(|s| s.to_string()),
             switched_boost: m
                 .get("switched_boost")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false),
+            paused_kmusic: m
+                .get("paused_kmusic")
                 .and_then(|v| v.as_bool())
                 .unwrap_or(false),
             actions: m
@@ -833,12 +846,24 @@ impl<O: SystemOps> GameModeController<O> {
             .filter(|v| *v > 0)
             .unwrap_or(DEFAULT_COOLDOWN_POLLS);
 
+        let pause_kmusic = raw
+            .get("pause_kmusic")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(true);
+
+        let resume_kmusic_on_exit = raw
+            .get("resume_kmusic_on_exit")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false);
+
         let cfg = Config {
             mode,
             game_preset,
             sink_match,
             poll_sec,
             cooldown_polls,
+            pause_kmusic,
+            resume_kmusic_on_exit,
         };
         self.cfg_sig = Some(sig);
         self.cfg_cache = Some(cfg.clone());
@@ -968,6 +993,44 @@ impl<O: SystemOps> GameModeController<O> {
         false
     }
 
+    fn is_kmusic_playing(&self) -> bool {
+        if !self.ops.which("busctl") {
+            return false;
+        }
+        self.ops
+            .run_cmd(&[
+                "busctl",
+                "--user",
+                "get-property",
+                "org.mpris.MediaPlayer2.kmusic",
+                "/org/mpris/MediaPlayer2",
+                "org.mpris.MediaPlayer2.Player",
+                "PlaybackStatus",
+            ])
+            .is_some_and(|o| o.code == 0 && o.stdout.contains("\"Playing\""))
+    }
+
+    fn call_kmusic_mpris(&self, method: &str) -> bool {
+        if !self.ops.which("busctl") {
+            return false;
+        }
+        if self.dry_run {
+            self.log(&format!("[dry-run] KMusic MPRIS {method}"));
+            return true;
+        }
+        self.ops
+            .run_cmd(&[
+                "busctl",
+                "--user",
+                "call",
+                "org.mpris.MediaPlayer2.kmusic",
+                "/org/mpris/MediaPlayer2",
+                "org.mpris.MediaPlayer2.Player",
+                method,
+            ])
+            .is_some_and(|o| o.code == 0)
+    }
+
     fn enter_game(&mut self, game_label: &str, mode_override: Option<&str>) -> SessionSnapshot {
         let cfg = self.load_config();
         let mode = mode_override.unwrap_or(&cfg.mode).to_string();
@@ -999,6 +1062,14 @@ impl<O: SystemOps> GameModeController<O> {
                 snap.switched_audio = true;
                 snap.actions
                     .push(format!("audio: {current_preset} -> {}", cfg.game_preset));
+            }
+        }
+
+        // 1b. Pause KMusic when entering a real game session (not mpv media-only mode)
+        if mode != "audio" && cfg.pause_kmusic && self.is_kmusic_playing() {
+            if self.call_kmusic_mpris("Pause") {
+                snap.paused_kmusic = true;
+                snap.actions.push("kmusic: paused".to_string());
             }
         }
 
@@ -1076,6 +1147,11 @@ impl<O: SystemOps> GameModeController<O> {
             if self.set_asus_profile(target) {
                 restored.push(format!("power: -> {target}"));
             }
+        }
+
+        // 4. Optional KMusic resume on game exit
+        if current.paused_kmusic && cfg.resume_kmusic_on_exit && self.call_kmusic_mpris("Play") {
+            restored.push("kmusic: resumed".to_string());
         }
 
         let cleared = SessionSnapshot {
@@ -1529,6 +1605,7 @@ mod tests {
 
     struct FakeOps {
         sink_desc: RefCell<String>,
+        kmusic_status: RefCell<String>,
         commands: RefCell<Vec<Vec<String>>>,
     }
 
@@ -1536,6 +1613,7 @@ mod tests {
         fn new(sink: &str) -> Self {
             Self {
                 sink_desc: RefCell::new(sink.to_string()),
+                kmusic_status: RefCell::new("Paused".to_string()),
                 commands: RefCell::new(Vec::new()),
             }
         }
@@ -1558,6 +1636,12 @@ mod tests {
                 return Some(CmdOut {
                     code: 0,
                     stdout: "Active profile: Balanced\n".to_string(),
+                });
+            }
+            if args.len() >= 3 && args[0] == "busctl" && args[2] == "get-property" {
+                return Some(CmdOut {
+                    code: 0,
+                    stdout: format!("s \"{}\"\n", self.kmusic_status.borrow()),
                 });
             }
             Some(CmdOut {
@@ -1696,6 +1780,46 @@ mod tests {
         assert_eq!(snap.applied_mode.as_deref(), Some("audio"));
         assert!(!snap.switched_power);
         assert!(snap.switched_audio);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn test_kmusic_autopause_on_game_and_optional_resume() {
+        let tmp = make_tmp_dir("kmusic");
+        let mut ctrl = make_ctrl(&tmp, "CMF Buds 2", "CMF-Buds-2-Clarity", "1", "1");
+        *ctrl.ops.kmusic_status.borrow_mut() = "Playing".to_string();
+
+        let snap = ctrl.enter_game("SteamLaunch (pid 200)", None);
+        assert!(snap.paused_kmusic);
+        assert!(ctrl
+            .ops
+            .commands
+            .borrow()
+            .iter()
+            .any(|c| c.first().map(|s| s.as_str()) == Some("busctl") && c.last().map(|s| s.as_str()) == Some("Pause")));
+
+        // Default resume_kmusic_on_exit is false -> no Play call
+        ctrl.ops.commands.borrow_mut().clear();
+        let _ = ctrl.exit_game(Some(snap.clone()));
+        assert!(!ctrl
+            .ops
+            .commands
+            .borrow()
+            .iter()
+            .any(|c| c.first().map(|s| s.as_str()) == Some("busctl") && c.last().map(|s| s.as_str()) == Some("Play")));
+
+        // Enable resume_kmusic_on_exit -> calls Play on exit
+        let mut cfg_map = ctrl.load_config().to_json_map();
+        cfg_map.insert("resume_kmusic_on_exit".into(), Json::Bool(true));
+        let _ = atomic_write_json(&ctrl.paths.config_path(), &cfg_map);
+        ctrl.cfg_sig = None;
+        let _ = ctrl.exit_game(Some(snap));
+        assert!(ctrl
+            .ops
+            .commands
+            .borrow()
+            .iter()
+            .any(|c| c.first().map(|s| s.as_str()) == Some("busctl") && c.last().map(|s| s.as_str()) == Some("Play")));
         let _ = fs::remove_dir_all(&tmp);
     }
 }

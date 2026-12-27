@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-echo "[1/4] Removing Krohnkite (if present)..."
+echo "[1/4] Removing custom KWin scripts (Krohnkite, closeallwindows)..."
 if command -v kpackagetool6 >/dev/null 2>&1; then
   kpackagetool6 -t KWin/Script -r krohnkite 2>/dev/null || true
+  kpackagetool6 -t KWin/Script -r closeallwindows 2>/dev/null || true
 fi
-rm -rf "$HOME/.local/share/kwin/scripts/krohnkite"
+rm -rf "$HOME/.local/share/kwin/scripts/krohnkite" "$HOME/.local/share/kwin/scripts/closeallwindows"
 
 echo "[2/4] Restoring backed up configs..."
 for f in kdeglobals kwinrc kglobalshortcutsrc; do
@@ -45,10 +46,14 @@ clean_ini("~/.config/kdeglobals", {
 })
 
 clean_ini("~/.config/kwinrc", {
-    "Plugins": ["krohnkiteEnabled", "diminactiveEnabled"],
+    "Plugins": ["krohnkiteEnabled", "diminactiveEnabled", "closeallwindowsEnabled"],
     "Script-krohnkite": None,
     "Effect-blur": ["BlurStrength", "NoiseStrength"],
     "Effect-diminactive": None,
+})
+
+clean_ini("~/.config/kglobalshortcutsrc", {
+    "kwin": ["CloseAllWindows", "CloseCurrentDesktopWindows"],
 })
 EOF
 

@@ -4,8 +4,12 @@ set -euo pipefail
 BIN_PATH="$HOME/.local/bin/opencode"
 CFG_SRC="$HOME/antigravity/configs/opencode/opencode.json"
 CFG_DST="$HOME/.config/opencode/opencode.json"
+RTK_PLUGIN_SRC="$HOME/antigravity/configs/opencode/plugins/rtk.ts"
+RTK_PLUGIN_DST="$HOME/.config/opencode/plugins/rtk.ts"
+RTK_CFG_SRC="$HOME/antigravity/configs/rtk/config.toml"
+RTK_CFG_DST="$HOME/.config/rtk/config.toml"
 MCP_CFG="$HOME/.gemini/config/mcp_config.json"
-WORKER_SCRIPT="$HOME/antigravity/scripts/opencode_worker.py"
+WORKER_SCRIPT="$HOME/antigravity/scripts/agent/opencode_worker.py"
 
 UPDATE_BINARY=false
 if [[ "${1:-}" == "--update" ]]; then
@@ -72,12 +76,20 @@ else
   echo "[1/3] opencode already installed ($("$BIN_PATH" --version 2>/dev/null || echo ok)) -> $BIN_PATH"
 fi
 
-echo "[2/3] Linking OpenCode v2 config -> $CFG_DST"
+echo "[2/3] Linking OpenCode v2 config & RTK plugin -> $CFG_DST"
 mkdir -p "$(dirname "$CFG_DST")"
 if [[ -e "$CFG_DST" && ! -L "$CFG_DST" && ! -e "${CFG_DST}.opencode.bak" ]]; then
   cp -a "$CFG_DST" "${CFG_DST}.opencode.bak"
 fi
 ln -sfn "$CFG_SRC" "$CFG_DST"
+if [[ -f "$RTK_PLUGIN_SRC" ]]; then
+  mkdir -p "$(dirname "$RTK_PLUGIN_DST")"
+  ln -sfn "$RTK_PLUGIN_SRC" "$RTK_PLUGIN_DST"
+fi
+if [[ -f "$RTK_CFG_SRC" ]]; then
+  mkdir -p "$(dirname "$RTK_CFG_DST")"
+  ln -sfn "$RTK_CFG_SRC" "$RTK_CFG_DST"
+fi
 
 echo "[3/3] Registering Antigravity MCP server -> $MCP_CFG"
 mkdir -p "$(dirname "$MCP_CFG")"

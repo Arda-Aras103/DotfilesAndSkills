@@ -1,0 +1,8 @@
+[display]
+colors = true
+emoji = true
+max_width = 120
+pro_hint = false
+
+[telemetry]
+enabled = false

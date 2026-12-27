@@ -631,7 +631,7 @@ def audit_file(md_path: Path) -> tuple[list[str], list[str]]:
     slugs = {gfm_slug(t) for _, t in headings}
     in_toc = False
     for idx, l in enumerate(body, body_start + 1):
-        if re.match(r"^##\s+İçindekiler\b", l):
+        if re.match(r"^##\s+(?:İçindekiler|Table of Contents)\b", l):
             in_toc = True
             continue
         if in_toc:

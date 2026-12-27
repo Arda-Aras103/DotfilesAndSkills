@@ -7,6 +7,8 @@ import argparse
 import datetime as dt
 import json
 import re
+import shutil
+import subprocess
 import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -261,13 +263,123 @@ def _check_context_budgets(root: Path) -> list[VaultFinding]:
     return findings
 
 
-def run_vault_doctor(root: Path, today: dt.date | None = None) -> dict[str, Any]:
+def _check_lychee_links(
+    root: Path,
+    *,
+    online: bool = False,
+    existing_broken: set[str] | None = None,
+) -> list[VaultFinding]:
+    """Run optional lychee Markdown link sweep over notes/ (offline by default)."""
+    notes_dir = root / "notes"
+    if not notes_dir.is_dir():
+        return []
+
+    lychee_bin = shutil.which("lychee")
+    if not lychee_bin:
+        return [
+            VaultFinding(
+                category="lychee_missing",
+                severity="WARN",
+                path="notes/",
+                message="lychee binary not found on PATH; skipping lychee link sweep",
+            )
+        ]
+
+    cmd = [
+        lychee_bin,
+        "--format",
+        "json",
+        "--no-progress",
+        "--exclude-path",
+        r"(^|/)(\.obsidian|\.trash|\.git|assets)(/|$)",
+    ]
+    if not online:
+        cmd.append("--offline")
+    cmd.append(str(notes_dir))
+
+    try:
+        proc = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            timeout=90 if online else 30,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return [
+            VaultFinding(
+                category="lychee_error",
+                severity="WARN",
+                path="notes/",
+                message=f"lychee invocation failed: {exc}",
+            )
+        ]
+
+    raw_out = proc.stdout.strip()
+    if not raw_out:
+        return []
+    try:
+        data = json.loads(raw_out)
+    except json.JSONDecodeError as exc:
+        return [
+            VaultFinding(
+                category="lychee_error",
+                severity="WARN",
+                path="notes/",
+                message=f"lychee returned non-JSON output: {exc}",
+            )
+        ]
+
+    seen_paths = existing_broken or set()
+    findings: list[VaultFinding] = []
+    error_map = data.get("error_map") or {}
+    root_resolved = root.resolve()
+
+    for file_str, entries in sorted(error_map.items()):
+        file_path = Path(file_str).resolve()
+        try:
+            rel_str = file_path.relative_to(root_resolved).as_posix()
+        except ValueError:
+            rel_str = file_str
+        for entry in entries or []:
+            span = entry.get("span") or {}
+            line_no = span.get("line")
+            loc = f"{rel_str}:{line_no}" if isinstance(line_no, int) else rel_str
+            url = str(entry.get("url") or "")
+            is_local = url.startswith("file://") or not _SCHEME_RE.match(url)
+            if is_local and loc in seen_paths:
+                continue
+            status = entry.get("status") or {}
+            reason = str(status.get("text") or "Link check failed")
+            findings.append(
+                VaultFinding(
+                    category="lychee_link",
+                    severity="ERROR" if is_local else "WARN",
+                    path=loc,
+                    message=f"{url} — {reason}",
+                )
+            )
+    return findings
+
+
+def run_vault_doctor(
+    root: Path,
+    today: dt.date | None = None,
+    *,
+    use_lychee: bool = False,
+    lychee_online: bool = False,
+) -> dict[str, Any]:
     """Run all deterministic vault and workspace hygiene checks."""
     ref_day = today or dt.date.today()
     findings: list[VaultFinding] = []
     findings.extend(_check_career_and_applications(root, ref_day))
     note_findings, inbox_count = _check_notes_vault(root)
     findings.extend(note_findings)
+    if use_lychee or lychee_online:
+        existing_broken = {f.path for f in note_findings if f.category == "broken_link"}
+        findings.extend(
+            _check_lychee_links(root, online=lychee_online, existing_broken=existing_broken)
+        )
     findings.extend(_check_context_budgets(root))
 
     status = "CLEAN" if not findings else "WARN"
@@ -290,9 +402,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", default=str(Path(__file__).resolve().parents[2]), help="Workspace root directory")
     parser.add_argument("--json", action="store_true", help="Emit JSON report")
     parser.add_argument("--strict", action="store_true", help="Exit 1 if any finding is reported")
+    parser.add_argument("--lychee", action="store_true", help="Run fast offline lychee link sweep on notes/")
+    parser.add_argument("--lychee-online", action="store_true", help="Also verify external HTTP/HTTPS URLs via lychee")
     args = parser.parse_args(argv)
 
-    report = run_vault_doctor(Path(args.root).resolve())
+    report = run_vault_doctor(
+        Path(args.root).resolve(),
+        use_lychee=args.lychee,
+        lychee_online=args.lychee_online,
+    )
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:

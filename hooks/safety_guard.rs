@@ -313,7 +313,7 @@ const ALL_FILE_TOOLS: &[&str] = &[
     "view_file",
 ];
 
-const WRAPPERS: &[&str] = &["sudo", "env", "nohup", "command", "time"];
+const WRAPPERS: &[&str] = &["sudo", "env", "nohup", "command", "time", "rtk"];
 const SHELL_INTERPRETERS: &[&str] = &["sh", "bash", "zsh", "dash", "ksh"];
 const ENV_SAFE_SUFFIXES: &[&str] = &[".example", ".sample", ".template", ".dist"];
 
@@ -953,6 +953,15 @@ fn unwrap_command(tokens: &[String]) -> (bool, &[String]) {
                 {
                     idx += 1;
                 }
+            }
+            if base == "rtk"
+                && idx < tokens.len()
+                && matches!(
+                    tokens[idx].as_str(),
+                    "bypass" | "proxy" | "err" | "test" | "summary"
+                )
+            {
+                idx += 1;
             }
             continue;
         }

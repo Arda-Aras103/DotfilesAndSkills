@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Arda Aras"
+            }
+        ],
+        "Description": "Adds shortcuts to close all windows across all virtual desktops or the current desktop",
+        "Icon": "window-close",
+        "Id": "closeallwindows",
+        "License": "MIT",
+        "Name": "Close All Windows"
+    },
+    "X-Plasma-API": "javascript"
+}

@@ -26,7 +26,7 @@ from hook_common import (
 )
 
 _SEPARATORS = {";", "&&", "||", "|", "\n"}
-_WRAPPERS = {"sudo", "env", "nohup", "command", "time"}
+_WRAPPERS = {"sudo", "env", "nohup", "command", "time", "rtk"}
 
 _DANGEROUS_RM_ROOTS = {
     "/",
@@ -164,6 +164,8 @@ def _unwrap_command(tokens: list[str]) -> tuple[bool, list[str]]:
                     idx += 1
                 elif base == "env" and flag in {"-u", "-C", "-S", "--unset", "--chdir"} and idx < len(tokens):
                     idx += 1
+            if base == "rtk" and idx < len(tokens) and tokens[idx] in {"bypass", "proxy", "err", "test", "summary"}:
+                idx += 1
             continue
         break
     return saw_sudo, tokens[idx:]

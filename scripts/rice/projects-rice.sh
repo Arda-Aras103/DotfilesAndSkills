@@ -124,7 +124,7 @@ PY
   done
 done
 
-echo "==> [2/3] Building KQuickLook and KZapret with Tokyo Night theme..."
+echo "==> [2/3] Building KQuickLook, KZapret, and KMusic with Tokyo Night theme..."
 if ! command -v cargo >/dev/null 2>&1; then
   echo "ERROR: 'cargo' not found. Install with: sudo dnf install -y cargo rust"
   exit 1
@@ -155,12 +155,20 @@ run_installer_with_target() {
   fi
 }
 
+run_cargo_tests() {
+  if command -v cargo-nextest >/dev/null 2>&1; then
+    cargo nextest run
+  else
+    cargo test --quiet
+  fi
+}
+
 # KQuickLook
 kql_dir="$PROJECTS_DIR/desktop/kquicklook"
 if [[ -d "$kql_dir" ]]; then
   echo "  -> KQuickLook test + release build..."
   kql_build_dir="$(prepare_rust_dir kquicklook "$kql_dir")"
-  (cd "$kql_build_dir" && cargo test --quiet && cargo build --release)
+  (cd "$kql_build_dir" && run_cargo_tests && cargo build --release)
   if [[ -x "$BIN_DIR/kquicklook" ]]; then
     if [[ ! -e "$BIN_DIR/kquicklook.rice.bak" ]]; then
       cp -a "$BIN_DIR/kquicklook" "$BIN_DIR/kquicklook.rice.bak"
@@ -190,6 +198,23 @@ if [[ -d "$kz_dir" ]]; then
   else
     echo "  -> KZapret system helper not installed yet, running install.sh..."
     run_installer_with_target kzapret "$kz_build_dir"
+  fi
+fi
+
+# KMusic
+km_dir="$PROJECTS_DIR/desktop/kmusic"
+if [[ -d "$km_dir" ]]; then
+  echo "  -> KMusic test + release build..."
+  km_build_dir="$(prepare_rust_dir kmusic "$km_dir")"
+  (cd "$km_build_dir" && run_cargo_tests && cargo build --release)
+  if [[ -x "$BIN_DIR/kmusic" ]]; then
+    if [[ ! -e "$BIN_DIR/kmusic.rice.bak" ]]; then
+      cp -a "$BIN_DIR/kmusic" "$BIN_DIR/kmusic.rice.bak"
+    fi
+    install -m 755 "$CARGO_TARGET_DIR/release/kmusic" "$BIN_DIR/kmusic"
+    echo "  [UPDATED] $BIN_DIR/kmusic"
+  else
+    run_installer_with_target kmusic "$km_build_dir"
   fi
 fi
 

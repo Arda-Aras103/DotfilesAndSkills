@@ -1,20 +1,29 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-echo "[1/5] Backing up existing KDE configs..."
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+CLOSE_ALL_SCRIPT_SRC="$REPO_ROOT/configs/kde/kwin-scripts/close-all-windows"
+
+echo "[1/6] Backing up existing KDE configs..."
 for f in kdeglobals kwinrc kglobalshortcutsrc; do
   if [[ -f "$HOME/.config/$f" && ! -f "$HOME/.config/$f.rice.bak" ]]; then
     cp -f "$HOME/.config/$f" "$HOME/.config/$f.rice.bak"
   fi
 done
 
-echo "[2/5] Disabling Baloo file indexing..."
+echo "[2/6] Disabling Baloo file indexing..."
 if command -v balooctl6 >/dev/null 2>&1; then
   balooctl6 disable >/dev/null 2>&1 || true
   balooctl6 purge >/dev/null 2>&1 || true
 fi
 
-echo "[3/5] Writing animation speed, subtle Blur, 4 Virtual Desktops, and Shortcuts..."
+echo "[3/6] Installing closeallwindows KWin script..."
+if [[ -d "$CLOSE_ALL_SCRIPT_SRC" ]] && command -v kpackagetool6 >/dev/null 2>&1; then
+  kpackagetool6 -t KWin/Script -u "$CLOSE_ALL_SCRIPT_SRC" >/dev/null 2>&1 \
+    || kpackagetool6 -t KWin/Script -i "$CLOSE_ALL_SCRIPT_SRC" >/dev/null 2>&1
+fi
+
+echo "[4/6] Writing animation speed, subtle Blur, 4 Virtual Desktops, and Shortcuts..."
 python3 - <<'EOF'
 import configparser
 import os
@@ -39,7 +48,10 @@ update_ini("~/.config/kdeglobals", {
 
 update_ini("~/.config/kwinrc", {
     "Effect-blur": {"BlurStrength": "5", "NoiseStrength": "0"},
-    "Plugins": {"diminactiveEnabled": "true"},
+    "Plugins": {
+        "diminactiveEnabled": "true",
+        "closeallwindowsEnabled": "true",
+    },
     "Effect-diminactive": {
         "Strength": "12",
         "DimPanels": "false",
@@ -60,15 +72,17 @@ update_ini("~/.config/kglobalshortcutsrc", {
         "Window to Desktop 3": "Meta+Shift+3,none,Window to Desktop 3",
         "Window to Desktop 4": "Meta+Shift+4,none,Window to Desktop 4",
         "Window Close": "Meta+Q\\tAlt+F4,Alt+F4,Close Window",
+        "CloseAllWindows": "Meta+Ctrl+Shift+Q,none,Close all windows across all desktops",
+        "CloseCurrentDesktopWindows": "Meta+Shift+Q,none,Close all windows on current desktop",
     }
 })
 EOF
 
-echo "[4/5] Moving panel to top (Floating + 34px)..."
+echo "[5/6] Moving panel to top (Floating + 34px)..."
 dbus-send --session --type=method_call --dest=org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
   'string:panels().forEach(function(p){ p.location = "top"; p.floating = true; p.height = 34; });' >/dev/null 2>&1 || true
 
-echo "[5/5] Reloading KWin and global shortcuts service..."
+echo "[6/6] Reloading KWin and global shortcuts service..."
 dbus-send --session --type=method_call --dest=org.kde.KWin /KWin org.kde.KWin.reconfigure
 busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects loadEffect s diminactive >/dev/null 2>&1 || true
 systemctl --user restart plasma-kglobalaccel.service >/dev/null 2>&1 || true

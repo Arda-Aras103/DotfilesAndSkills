@@ -48,6 +48,12 @@ if [[ -e "$BIN_DIR/kzapret.rice.bak" ]]; then
   restored=$((restored + 1))
 fi
 
+if [[ -e "$BIN_DIR/kmusic.rice.bak" ]]; then
+  mv -f "$BIN_DIR/kmusic.rice.bak" "$BIN_DIR/kmusic"
+  echo "[REVERTED] $BIN_DIR/kmusic"
+  restored=$((restored + 1))
+fi
+
 if [[ "$restored" -eq 0 ]]; then
   echo "No .rice.bak backups found to revert."
 else

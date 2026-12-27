@@ -36,6 +36,9 @@ echo "[3/3] Removing OpenCode binary, config, and caches..."
 if [[ -L "$CFG_DST" ]]; then
   rm -f "$CFG_DST"
 fi
+if [[ -L "$HOME/.config/opencode/plugins/rtk.ts" ]]; then
+  rm -f "$HOME/.config/opencode/plugins/rtk.ts"
+fi
 if [[ -e "${CFG_DST}.opencode.bak" ]]; then
   mv -f "${CFG_DST}.opencode.bak" "$CFG_DST"
 else

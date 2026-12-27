@@ -506,7 +506,7 @@ def run_opencode_task(
     if not bin_path:
         return {
             "ok": False,
-            "error": {"message": "opencode binary not found on PATH; run scripts/opencode-worker-setup.sh"},
+            "error": {"message": "opencode binary not found on PATH; run scripts/agent/opencode-worker-setup.sh"},
             "attempts": [],
         }
 
