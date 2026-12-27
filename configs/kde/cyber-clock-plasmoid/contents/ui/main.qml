@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 
@@ -85,8 +86,11 @@ PlasmoidItem {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: Math.min(360, parent.parent.width * 0.58)
                 height: 2
-                color: "#7aa2f7"
+                Kirigami.Theme.inherit: false
+                Kirigami.Theme.colorSet: Kirigami.Theme.View
+                color: Kirigami.Theme.focusColor
                 opacity: 0.92
+                Behavior on color { ColorAnimation { duration: 200 } }
             }
 
             Text {

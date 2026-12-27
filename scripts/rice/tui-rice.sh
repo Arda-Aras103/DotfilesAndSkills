@@ -108,7 +108,7 @@ gui:
       - "#c0caf5"
 EOF
 
-echo "[4/4] Adding fzf Tokyo Night source, zoxide (cd), smart find/grep/du/kill to ~/.bashrc..."
+echo "[4/4] Adding fzf Tokyo Night source, zoxide (cd), smart find/grep/du/ps/systemctl to ~/.bashrc..."
 if [[ -f "$HOME/.bashrc" && ! -f "$HOME/.bashrc.tui.bak" ]]; then
   cp -f "$HOME/.bashrc" "$HOME/.bashrc.tui.bak"
 fi
@@ -183,18 +183,6 @@ du() {
   fi
 }
 
-kill() {
-  if [[ $# -eq 0 && -t 0 && -t 1 ]] && command -v fzf >/dev/null 2>&1; then
-    local pids pid
-    pids="$(ps -u "${USER:-$(id -un)}" -o pid=,pcpu=,pmem=,comm=,args= --sort=-pcpu | fzf -m --header='Select process(es) to kill (Tab: multi-select)' | awk '{print $1}' || true)"
-    while IFS= read -r pid; do
-      [[ -n "$pid" ]] && builtin kill "$pid"
-    done <<< "$pids"
-  else
-    builtin kill "$@"
-  fi
-}
-
 ps() {
   if [[ $# -eq 0 && -t 1 ]] && command -v procs >/dev/null 2>&1; then
     procs
@@ -221,69 +209,8 @@ systemctl() {
     command systemctl "$@"
   fi
 }
-
-git() {
-  if [[ $# -eq 1 && -t 0 && -t 1 ]] && command -v fzf >/dev/null 2>&1; then
-    case "$1" in
-      log)
-        local out key hash
-        out="$(command git log --oneline --decorate --color=always 2>/dev/null \
-          | fzf --ansi --no-sort --expect=ctrl-p --header='Enter: show commit | Ctrl-P: print hash' \
-            --preview 'git show --color=always {1} | (delta --paging=never 2>/dev/null || cat)' || true)"
-        key="$(head -n1 <<< "$out")"
-        hash="$(sed -n '2p' <<< "$out" | awk '{print $1}')"
-        [[ -z "$hash" ]] && return 0
-        if [[ "$key" == "ctrl-p" ]]; then
-          printf '%s\n' "$hash"
-        else
-          command git show "$hash"
-        fi
-        return
-        ;;
-      switch|checkout)
-        local branch
-        branch="$(command git branch --all --color=never 2>/dev/null \
-          | sed 's/^[* ]*//' | command grep -v -- '->' \
-          | fzf --header='Enter: switch branch' \
-            --preview 'git log --oneline --decorate --color=always -n 20 {} 2>/dev/null' || true)"
-        [[ -z "$branch" ]] && return 0
-        command git "$1" "${branch#remotes/origin/}"
-        return
-        ;;
-    esac
-  fi
-  command git "$@"
-}
-
-docker() {
-  if [[ $# -eq 1 && -t 0 && -t 1 ]] && command -v fzf >/dev/null 2>&1; then
-    case "$1" in
-      logs)
-        local cid
-        cid="$(command docker ps --format '{{.Names}}\t{{.Image}}\t{{.Status}}' 2>/dev/null \
-          | fzf --header='Enter: follow logs' \
-            --preview 'docker logs --tail 40 {1} 2>&1' \
-          | awk '{print $1}' || true)"
-        [[ -z "$cid" ]] && return 0
-        command docker logs -f "$cid"
-        return
-        ;;
-      exec)
-        local cid
-        cid="$(command docker ps --format '{{.Names}}\t{{.Image}}\t{{.Status}}' 2>/dev/null \
-          | fzf --header='Enter: shell into container' \
-            --preview 'docker inspect --format "Image: {{.Config.Image}}\nState: {{.State.Status}}\nPorts: {{.NetworkSettings.Ports}}" {1} 2>/dev/null' \
-          | awk '{print $1}' || true)"
-        [[ -z "$cid" ]] && return 0
-        command docker exec -it "$cid" sh -c 'command -v bash >/dev/null 2>&1 && exec bash || exec sh'
-        return
-        ;;
-    esac
-  fi
-  command docker "$@"
-}
 # <<< rice-tui <<<
 EOF
 
 echo "Done. To activate: source ~/.bashrc"
-echo "(cd: zoxide | find/grep: fzf+zed | du: gdu | ps: procs | kill/systemctl/git/docker: fzf | Ctrl+R: Atuin)"
+echo "(cd: zoxide | find/grep: fzf+zed | du: gdu | ps: procs | systemctl: fzf | Ctrl+R: Atuin)"

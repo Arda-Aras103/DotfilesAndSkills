@@ -89,6 +89,10 @@ def patch_section(obj, bg="#16161e", border="#414868", fg="#c0caf5"):
                     bd["color"]["alpha"] = 0.9
                 if "custom" in bd["color"]:
                     bd["color"]["custom"] = border
+                if "systemColor" in bd["color"]:
+                    bd["color"]["systemColor"] = "focusColor"
+                if "systemColorSet" in bd["color"]:
+                    bd["color"]["systemColorSet"] = "View"
                 if "sourceType" in bd["color"]:
                     bd["color"]["sourceType"] = 1
         if key == "widgets" and "radius" in norm and isinstance(norm["radius"], dict):

@@ -51,7 +51,9 @@ run  = "plugin smart-enter"
 desc = "Enter the child directory, or open the file"
 EOF
 
-if [[ -f "$ROOT_DIR/configs/yazi/tokyo-night.toml" ]]; then
+if [[ -f "$ROOT_DIR/configs/archive/yazi/tokyo-night.toml" ]]; then
+  cp -f "$ROOT_DIR/configs/archive/yazi/tokyo-night.toml" "$YAZI_DIR/theme.toml"
+elif [[ -f "$ROOT_DIR/configs/yazi/tokyo-night.toml" ]]; then
   cp -f "$ROOT_DIR/configs/yazi/tokyo-night.toml" "$YAZI_DIR/theme.toml"
 elif [[ -d "$YAZI_DIR/flavors/tokyo-night.yazi" ]]; then
   cat <<'EOF' > "$YAZI_DIR/theme.toml"

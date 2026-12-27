@@ -39,7 +39,7 @@ bash "$DIR/fastfetch-rice.sh"
 bash "$DIR/cli-rice.sh"
 bash "$DIR/tui-rice.sh"
 bash "$DIR/dev-input-rice.sh"
-bash "$DIR/yazi-rice.sh"
+# Optional (archived in configs/archive/yazi/): bash "$DIR/yazi-rice.sh"
 
 echo "=== [5/5] Projects (KQuickLook, KZapret, Zen Extensions) ==="
 bash "$DIR/projects-rice.sh"
