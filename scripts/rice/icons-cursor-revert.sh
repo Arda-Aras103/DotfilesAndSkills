@@ -24,6 +24,11 @@ fi
 for theme in Bibata-Tokyo-Night Bibata-Rei-Ayanami Bibata-Tokyo-Katana Bibata-Rei-Longinus Bibata-Modern-Ice; do
   rm -rf "$ICON_DIR/$theme" "$LEGACY_DIR/$theme"
 done
+# Also remove dynamic wallpaper-cycle accent cursor caches
+for dyn in "$ICON_DIR"/Bibata-Tokyo-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f] \
+           "$LEGACY_DIR"/Bibata-Tokyo-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]; do
+  [[ -e "$dyn" || -L "$dyn" ]] && rm -rf "$dyn"
+done
 rm -f "$LEGACY_DIR/default/index.theme"
 rmdir "$LEGACY_DIR/default" 2>/dev/null || true
 

@@ -304,6 +304,13 @@ def main() -> None:
             check=False,
         )
 
+    if not args.no_cache:
+        subprocess.run(
+            ["bash", str(cycle_bin), "prebuild-cursors"],
+            stdout=subprocess.DEVNULL,
+            check=False,
+        )
+
 
 if __name__ == "__main__":
     main()

@@ -346,8 +346,5 @@ _launch=Meta+Shift+S
 [services][panel-hiding-toggle.desktop]
 _launch=Meta+Shift+P
 
-[services][screen-ocr.desktop]
-_launch=Meta+Shift+T
-
 [services][wallpaper-cycle.desktop]
 _launch=Meta+Shift+W

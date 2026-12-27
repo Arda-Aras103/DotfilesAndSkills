@@ -36,6 +36,30 @@ THEMES = {
 }
 
 
+def hex_to_rgb(hex_color: str) -> tuple[int, int, int]:
+    h = hex_color.strip().lstrip("#")
+    if len(h) != 6:
+        raise ValueError(f"Expected 6-digit hex color, got {hex_color!r}")
+    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
+
+
+def make_accent_spec(accent_hex: str) -> dict:
+    rgb = hex_to_rgb(accent_hex)
+    norm = f"#{rgb[0]:02x}{rgb[1]:02x}{rgb[2]:02x}"
+    return {
+        "slug": "tokyo-night",
+        "comment": f"Bibata Modern cursor themed for Tokyo Night ({norm})",
+        "body": (26, 27, 38),
+        "outline": rgb,
+        "accents": {
+            "red": (247, 118, 142),
+            "amber": (224, 175, 104),
+            "green": (158, 206, 106),
+            "blue": rgb,
+        },
+    }
+
+
 def lerp_rgb(c0: tuple[int, int, int], c1: tuple[int, int, int], t: float) -> tuple[float, float, float]:
     return (
         c0[0] + (c1[0] - c0[0]) * t,
@@ -97,34 +121,74 @@ def make_remapper(spec: dict):
     return remap
 
 
-def recolor_xcursor_bytes(raw: bytes, remap) -> bytes:
+def recolor_xcursor_bytes(raw: bytes, remap, max_size: int | None = None) -> bytes:
     magic, hdr, _ver, ntoc = struct.unpack_from("<4sIII", raw, 0)
     if magic != b"Xcur":
         return raw
 
-    buf = bytearray(raw)
     need_swap = sys.byteorder != "little"
+    if max_size is None:
+        buf = bytearray(raw)
+        pos = hdr
+        for _ in range(ntoc):
+            ctype, _subtype, offset = struct.unpack_from("<III", raw, pos)
+            pos += 12
+            if ctype != IMAGE_CHUNK_TYPE:
+                continue
+            hdr_fields = struct.unpack_from("<9I", raw, offset)
+            w, h = hdr_fields[4], hdr_fields[5]
+            px_start = offset + 36
+            px_end = px_start + (w * h * 4)
+            arr = array.array("I")
+            arr.frombytes(buf[px_start:px_end])
+            if need_swap:
+                arr.byteswap()
+            arr = array.array("I", map(remap, arr))
+            if need_swap:
+                arr.byteswap()
+            buf[px_start:px_end] = arr.tobytes()
+        return bytes(buf)
+
+    kept_entries: list[tuple[int, int, bytes]] = []
     pos = hdr
     for _ in range(ntoc):
-        ctype, _subtype, offset = struct.unpack_from("<III", raw, pos)
+        ctype, subtype, offset = struct.unpack_from("<III", raw, pos)
         pos += 12
-        if ctype != IMAGE_CHUNK_TYPE:
-            continue
-        hdr_fields = struct.unpack_from("<9I", raw, offset)
-        w, h = hdr_fields[4], hdr_fields[5]
-        px_start = offset + 36
-        px_end = px_start + (w * h * 4)
-        arr = array.array("I")
-        arr.frombytes(buf[px_start:px_end])
-        if need_swap:
-            arr.byteswap()
-        for i, px in enumerate(arr):
-            arr[i] = remap(px)
-        if need_swap:
-            arr.byteswap()
-        buf[px_start:px_end] = arr.tobytes()
+        if ctype == IMAGE_CHUNK_TYPE:
+            hdr_fields = struct.unpack_from("<9I", raw, offset)
+            w, h = hdr_fields[4], hdr_fields[5]
+            if w > max_size or h > max_size:
+                continue
+            px_start = offset + 36
+            px_end = px_start + (w * h * 4)
+            arr = array.array("I")
+            arr.frombytes(raw[px_start:px_end])
+            if need_swap:
+                arr.byteswap()
+            arr = array.array("I", map(remap, arr))
+            if need_swap:
+                arr.byteswap()
+            kept_entries.append((ctype, subtype, raw[offset:px_start] + arr.tobytes()))
+        else:
+            ch_hdr, _ct, _st, _cv = struct.unpack_from("<4I", raw, offset)
+            # Comment chunk: header(16) + length(4) + string(length)
+            if ctype == 0xFFFE0001 and ch_hdr >= 20:
+                slen = struct.unpack_from("<I", raw, offset + 16)[0]
+                kept_entries.append((ctype, subtype, raw[offset:offset + ch_hdr + slen]))
 
-    return bytes(buf)
+    if not kept_entries:
+        return recolor_xcursor_bytes(raw, remap, max_size=None)
+
+    new_ntoc = len(kept_entries)
+    new_header = struct.pack("<4sIII", b"Xcur", 16, XCUR_VERSION, new_ntoc)
+    toc = bytearray()
+    payload = bytearray()
+    cur_off = 16 + new_ntoc * 12
+    for ctype, subtype, chunk in kept_entries:
+        toc.extend(struct.pack("<III", ctype, subtype, cur_off))
+        payload.extend(chunk)
+        cur_off += len(chunk)
+    return new_header + bytes(toc) + bytes(payload)
 
 
 def build_xcursor_from_image(img_path: Path, hotspot_128: tuple[int, int], sizes: list[int]) -> bytes:
@@ -216,10 +280,16 @@ def replace_dir_atomically(tmp_dir: Path, final_dir: Path) -> None:
     tmp_dir.rename(final_dir)
 
 
-def build_clean_theme(base_dir: Path, out_dir: Path, theme_name: str, spec: dict) -> Path:
+def build_clean_theme(
+    base_dir: Path,
+    out_dir: Path,
+    theme_name: str,
+    spec: dict,
+    max_size: int | None = None,
+) -> Path:
     base_cursors = base_dir / "cursors"
     theme_dir = out_dir / theme_name
-    tmp_dir = out_dir / f".{theme_name}.tmp"
+    tmp_dir = out_dir / f".{theme_name}.{os.getpid()}.tmp"
     if tmp_dir.exists():
         shutil.rmtree(tmp_dir)
     tmp_cursors = tmp_dir / "cursors"
@@ -231,7 +301,7 @@ def build_clean_theme(base_dir: Path, out_dir: Path, theme_name: str, spec: dict
         if entry.is_symlink():
             os.symlink(os.readlink(entry), dst)
         elif entry.is_file():
-            dst.write_bytes(recolor_xcursor_bytes(entry.read_bytes(), remap))
+            dst.write_bytes(recolor_xcursor_bytes(entry.read_bytes(), remap, max_size=max_size))
 
     write_theme_metadata(tmp_dir, theme_name, spec["comment"])
     replace_dir_atomically(tmp_dir, theme_dir)
@@ -303,6 +373,35 @@ def main() -> int:
         default=DEFAULT_CUSTOM_DIR,
         help="Directory containing per-theme left_ptr/hand2 SVG or PNG overrides",
     )
+    parser.add_argument(
+        "--accent",
+        type=str,
+        default=None,
+        help="Build a single dynamic accent cursor theme for this #rrggbb color",
+    )
+    parser.add_argument(
+        "--theme-name",
+        type=str,
+        default=None,
+        help="Override output theme name when --accent is specified",
+    )
+    parser.add_argument(
+        "--max-size",
+        type=int,
+        default=None,
+        help="Optional max cursor pixel size to keep (e.g. 48 for fast/compact dynamic themes)",
+    )
+    parser.add_argument(
+        "--skip-custom",
+        action="store_true",
+        help="Skip building illustrated custom variants (e.g. Bibata-Tokyo-Katana)",
+    )
+    parser.add_argument(
+        "--legacy-dir",
+        type=Path,
+        default=None,
+        help="Optional legacy ~/.icons symlink directory (auto-used only for default ~/.local/share/icons)",
+    )
     args = parser.parse_args()
 
     base_dir = args.base.expanduser()
@@ -312,22 +411,39 @@ def main() -> int:
         print(f"Error: base cursor theme not found at {base_dir}", file=sys.stderr)
         return 1
 
-    hotspots = load_hotspots(custom_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     built: list[str] = []
-    for theme_name, spec in THEMES.items():
-        clean_dir = build_clean_theme(base_dir, out_dir, theme_name, spec)
+    if args.accent:
+        rgb = hex_to_rgb(args.accent)
+        slug_hex = f"{rgb[0]:02x}{rgb[1]:02x}{rgb[2]:02x}"
+        theme_name = args.theme_name or f"Bibata-Tokyo-{slug_hex}"
+        max_sz = args.max_size if args.max_size is not None else 48
+        spec = make_accent_spec(f"#{slug_hex}")
+        build_clean_theme(base_dir, out_dir, theme_name, spec, max_size=max_sz)
         built.append(theme_name)
-        variant = build_custom_variant(clean_dir, out_dir, custom_dir, hotspots, spec)
-        if variant:
-            built.append(variant)
+    else:
+        hotspots = load_hotspots(custom_dir)
+        for theme_name, spec in THEMES.items():
+            clean_dir = build_clean_theme(base_dir, out_dir, theme_name, spec, max_size=args.max_size)
+            built.append(theme_name)
+            if not args.skip_custom:
+                variant = build_custom_variant(clean_dir, out_dir, custom_dir, hotspots, spec)
+                if variant:
+                    built.append(variant)
 
-    legacy_icons = Path.home() / ".icons"
-    legacy_icons.mkdir(parents=True, exist_ok=True)
-    for name in [*built, base_dir.name]:
-        src = out_dir / name
-        if src.is_dir():
-            ensure_symlink(src, legacy_icons / name)
+    default_icons = (Path.home() / ".local/share/icons").resolve()
+    legacy_icons: Path | None = None
+    if args.legacy_dir is not None:
+        legacy_icons = args.legacy_dir.expanduser()
+    elif out_dir.resolve() == default_icons:
+        legacy_icons = Path.home() / ".icons"
+
+    if legacy_icons is not None:
+        legacy_icons.mkdir(parents=True, exist_ok=True)
+        for name in [*built, base_dir.name]:
+            src = out_dir / name
+            if src.is_dir():
+                ensure_symlink(src, legacy_icons / name)
 
     print("Built cursor themes:", ", ".join(built))
     return 0

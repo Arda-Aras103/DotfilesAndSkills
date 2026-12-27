@@ -25,7 +25,9 @@ PlasmoidItem {
         implicitHeight: 220
 
         readonly property string timeStr: Qt.formatTime(root.now, root.showSeconds ? "HH:mm:ss" : "HH:mm")
-        readonly property string dateStr: Qt.formatDate(root.now, "dddd  //  dd MMM yyyy").toUpperCase()
+        readonly property string dayStr: Qt.formatDate(root.now, "dddd").toUpperCase()
+        readonly property string calStr: Qt.formatDate(root.now, "dd MMM yyyy").toUpperCase()
+        readonly property string dateStr: dayStr + "  //  " + calStr
         readonly property int clockPx: Math.max(76, Math.min(128, width * 0.19))
 
         // Soft ambient drop shadow behind clock & date
@@ -93,17 +95,46 @@ PlasmoidItem {
                 Behavior on color { ColorAnimation { duration: 200 } }
             }
 
-            Text {
+            Row {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: dateStr
-                color: "#a9b1d6"
-                style: Text.Outline
-                styleColor: "#cc16161e"
-                font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 16
-                font.weight: Font.Bold
-                font.letterSpacing: 3
+                spacing: 12
                 opacity: 0.96
+
+                Text {
+                    text: dayStr
+                    color: "#a9b1d6"
+                    style: Text.Outline
+                    styleColor: "#cc16161e"
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 16
+                    font.weight: Font.Bold
+                    font.letterSpacing: 3
+                }
+
+                Text {
+                    text: "//"
+                    Kirigami.Theme.inherit: false
+                    Kirigami.Theme.colorSet: Kirigami.Theme.View
+                    color: Kirigami.Theme.focusColor
+                    style: Text.Outline
+                    styleColor: "#cc16161e"
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 16
+                    font.weight: Font.Black
+                    font.letterSpacing: 2
+                    Behavior on color { ColorAnimation { duration: 200 } }
+                }
+
+                Text {
+                    text: calStr
+                    color: "#a9b1d6"
+                    style: Text.Outline
+                    styleColor: "#cc16161e"
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 16
+                    font.weight: Font.Bold
+                    font.letterSpacing: 3
+                }
             }
         }
 
