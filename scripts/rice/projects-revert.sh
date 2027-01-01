@@ -33,12 +33,12 @@ done
 
 BIN_DIR="$HOME/.local/bin"
 
-if [[ -e "$BIN_DIR/kquicklook.rice.bak" ]]; then
-  mv -f "$BIN_DIR/kquicklook.rice.bak" "$BIN_DIR/kquicklook"
+if [[ -e "$BIN_DIR/lynkeus.rice.bak" ]]; then
+  mv -f "$BIN_DIR/lynkeus.rice.bak" "$BIN_DIR/lynkeus"
   if command -v systemctl >/dev/null 2>&1; then
-    systemctl --user try-restart kquicklook-dolphin.service >/dev/null 2>&1 || true
+    systemctl --user try-restart lynkeus-dolphin.service >/dev/null 2>&1 || true
   fi
-  echo "[REVERTED] $BIN_DIR/kquicklook"
+  echo "[REVERTED] $BIN_DIR/lynkeus"
   restored=$((restored + 1))
 fi
 
@@ -48,9 +48,9 @@ if [[ -e "$BIN_DIR/kzapret.rice.bak" ]]; then
   restored=$((restored + 1))
 fi
 
-if [[ -e "$BIN_DIR/kmusic.rice.bak" ]]; then
-  mv -f "$BIN_DIR/kmusic.rice.bak" "$BIN_DIR/kmusic"
-  echo "[REVERTED] $BIN_DIR/kmusic"
+if [[ -e "$BIN_DIR/vesper.rice.bak" ]]; then
+  mv -f "$BIN_DIR/vesper.rice.bak" "$BIN_DIR/vesper"
+  echo "[REVERTED] $BIN_DIR/vesper"
   restored=$((restored + 1))
 fi
 

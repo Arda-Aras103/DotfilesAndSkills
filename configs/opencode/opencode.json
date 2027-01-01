@@ -101,12 +101,22 @@
     },
     {
       "action": "edit",
-      "resource": "**/scripts/hooks/pretool_safety_guard.py",
+      "resource": "**/scripts/hooks/safety_guard.rs",
       "effect": "deny"
     },
     {
       "action": "edit",
-      "resource": "**/scripts/hooks/posttool_validator.py",
+      "resource": "**/scripts/hooks/agy_hooks.rs",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "**/scripts/hooks/agy-safety-guard",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "**/scripts/hooks/agy-hooks",
       "effect": "deny"
     },
     {
@@ -116,17 +126,7 @@
     },
     {
       "action": "edit",
-      "resource": "**/scripts/hooks/preinvocation_feedback.py",
-      "effect": "deny"
-    },
-    {
-      "action": "edit",
-      "resource": "**/scripts/hooks/stop_verification_gate.py",
-      "effect": "deny"
-    },
-    {
-      "action": "edit",
-      "resource": "**/scripts/hooks/session_start_context.py",
+      "resource": "**/scripts/hooks/friction_logger.py",
       "effect": "deny"
     },
     {

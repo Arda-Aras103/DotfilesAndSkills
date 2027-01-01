@@ -18,6 +18,45 @@ else
   kpackagetool6 --type Plasma/Applet --install "$TMP_DIR/plasmusic-toolbar/src/"
 fi
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+VESPER_OVERLAY="$SCRIPT_DIR/../../configs/kde/plasmusic-vesper"
+PLASMUSIC_UI="$HOME/.local/share/plasma/plasmoids/plasmusic-toolbar/contents/ui"
+if [[ -d "$VESPER_OVERLAY" && -f "$PLASMUSIC_UI/Full.qml" ]]; then
+  echo "  -> Applying Vesper rating/identify overlay..."
+  mkdir -p "$PLASMUSIC_UI/components/icons"
+  cp -f "$VESPER_OVERLAY/VesperRatingBar.qml" "$PLASMUSIC_UI/components/VesperRatingBar.qml"
+  cp -f "$VESPER_OVERLAY/icons/"*.svg "$PLASMUSIC_UI/components/icons/"
+  if ! grep -q "VesperRatingBar" "$PLASMUSIC_UI/Full.qml"; then
+    cp -n "$PLASMUSIC_UI/Full.qml" "$PLASMUSIC_UI/Full.qml.bak" || true
+    python3 - "$PLASMUSIC_UI/Full.qml" <<'PY'
+import sys, pathlib
+p = pathlib.Path(sys.argv[1])
+src = p.read_text(encoding="utf-8")
+needle = """        VolumeBar {
+            visible: volumeControlVisible
+            Layout.leftMargin: 40
+            Layout.rightMargin: 40
+            Layout.topMargin: 10"""
+replacement = """        VesperRatingBar {
+            id: vesperRatingBar
+            Layout.alignment: Qt.AlignHCenter
+            Layout.topMargin: visible ? 6 : 0
+            active: player.ready && player.identity === "Vesper"
+            trackKey: player.title + "|" + player.artists
+            expanded: widget.expanded
+        }
+
+        VolumeBar {
+            visible: volumeControlVisible
+            Layout.leftMargin: 40
+            Layout.rightMargin: 40
+            Layout.topMargin: vesperRatingBar.visible ? 4 : 10"""
+if needle in src:
+    p.write_text(src.replace(needle, replacement, 1), encoding="utf-8")
+PY
+  fi
+fi
+
 echo "[3/4] Restarting Plasma Shell..."
 systemctl --user restart plasma-plasmashell.service
 for _ in $(seq 1 20); do

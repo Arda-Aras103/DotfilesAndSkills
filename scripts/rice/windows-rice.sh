@@ -52,6 +52,45 @@ else:
     cfg.set(rule_id, "noborder", "true")
     cfg.set(rule_id, "noborderrule", "2")
 
+# Open all normal windows maximized initially (keeping the 34px top panel visible).
+# Keep floating preview windows like lynkeus unmaximized if they appear earlier in Order.
+max_id = None
+for sec in cfg.sections():
+    if sec != "General" and cfg.get(sec, "Description", fallback="") == "Rice: Open Maximized":
+        max_id = sec
+        break
+if max_id is None:
+    max_id = "rice-open-maximized"
+if not cfg.has_section(max_id):
+    cfg.add_section(max_id)
+
+cfg.set(max_id, "Description", "Rice: Open Maximized")
+cfg.set(max_id, "types", "1")
+cfg.set(max_id, "wmclassmatch", "0")
+cfg.set(max_id, "wmclasscomplete", "false")
+cfg.set(max_id, "maximizehoriz", "true")
+cfg.set(max_id, "maximizehorizrule", "3")
+cfg.set(max_id, "maximizevert", "true")
+cfg.set(max_id, "maximizevertrule", "3")
+
+if cfg.has_section("lynkeus-focus"):
+    cfg.set("lynkeus-focus", "maximizehoriz", "false")
+    cfg.set("lynkeus-focus", "maximizehorizrule", "3")
+    cfg.set("lynkeus-focus", "maximizevert", "false")
+    cfg.set("lynkeus-focus", "maximizevertrule", "3")
+
+if cfg.has_option("General", "Order") or not cfg.has_option("General", "rules"):
+    existing = [r for r in cfg.get("General", "Order", fallback="").split(",") if r]
+    if max_id not in existing:
+        existing.append(max_id)
+    cfg.set("General", "Order", ",".join(existing))
+else:
+    existing = [r for r in cfg.get("General", "rules", fallback="").split(",") if r]
+    if max_id not in existing:
+        existing.append(max_id)
+    cfg.set("General", "rules", ",".join(existing))
+    cfg.set("General", "count", str(len(existing)))
+
 with open(path, "w", encoding="utf-8") as f:
     cfg.write(f, space_around_delimiters=False)
 EOF

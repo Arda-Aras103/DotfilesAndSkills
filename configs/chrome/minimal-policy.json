@@ -1,0 +1,38 @@
+{
+  "MetricsReportingEnabled": false,
+  "UrlKeyedAnonymizedDataCollectionEnabled": false,
+  "BackgroundModeEnabled": false,
+  "DefaultBrowserSettingEnabled": false,
+  "PromotionsEnabled": false,
+  "PasswordManagerEnabled": false,
+  "AutofillAddressEnabled": false,
+  "AutofillCreditCardEnabled": false,
+  "ShoppingListEnabled": false,
+  "PrivacySandboxPromptEnabled": false,
+  "PrivacySandboxAdTopicsEnabled": false,
+  "PrivacySandboxSiteEnabledAdsEnabled": false,
+  "PrivacySandboxAdMeasurementEnabled": false,
+  "GenAiDefaultSettings": 2,
+  "AIModeSettings": 1,
+  "LensOverlaySettings": 1,
+  "SearchContentSharingSettings": 1,
+  "NTPCardsVisible": false,
+  "SearchSuggestEnabled": false,
+  "NetworkPredictionOptions": 2,
+  "MemorySaverModeSavings": 1,
+  "SafeBrowsingProtectionLevel": 1,
+  "HttpsOnlyMode": "force_enabled",
+  "DnsOverHttpsMode": "automatic",
+  "DnsOverHttpsTemplates": "https://cloudflare-dns.com/dns-query",
+  "BlockThirdPartyCookies": true,
+  "NewTabPageLocation": "about:blank",
+  "BookmarkBarEnabled": false,
+  "ShowHomeButton": false,
+  "SpellCheckServiceEnabled": false,
+  "ExtensionSettings": {
+    "ddkjiahejlhfcafbddmgiahcphecmpfh": {
+      "installation_mode": "normal_installed",
+      "update_url": "https://clients2.google.com/service/update2/crx"
+    }
+  }
+}

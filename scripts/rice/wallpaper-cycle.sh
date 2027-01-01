@@ -1047,6 +1047,47 @@ def sync_zen(accent: str) -> None:
                 log_warn(f"zen user.js ({ujs}): {exc}")
 
 
+def discover_thunderbird_profiles() -> list[pathlib.Path]:
+    bases = [
+        home / ".config/thunderbird",
+        home / ".thunderbird",
+    ]
+    found: list[pathlib.Path] = []
+    seen: set[pathlib.Path] = set()
+    for base in bases:
+        if not base.is_dir():
+            continue
+        for child in base.iterdir():
+            if child.is_dir() and (child / "chrome/userChrome.css").is_file():
+                res = child.resolve()
+                if res not in seen:
+                    seen.add(res)
+                    found.append(child)
+    return found
+
+
+def sync_thunderbird(accent: str) -> None:
+    r, g, b = hex_to_rgb(accent)
+    for prof in discover_thunderbird_profiles():
+        uc = prof / "chrome/userChrome.css"
+        try:
+            txt = uc.read_text(encoding="utf-8")
+            new_txt = re.sub(
+                r"(--tn-accent:\s*)#[0-9a-fA-F]{6}",
+                rf"\g<1>{accent}",
+                txt,
+            )
+            new_txt = re.sub(
+                r"(--tn-accent-rgb:\s*)\d+,\s*\d+,\s*\d+",
+                rf"\g<1>{r}, {g}, {b}",
+                new_txt,
+            )
+            if new_txt != txt:
+                write_text_atomic(uc, new_txt)
+        except Exception as exc:
+            log_warn(f"thunderbird userChrome.css ({uc}): {exc}")
+
+
 def sync_zed(accent: str) -> None:
     p = home / ".config/zed/settings.json"
     if not p.exists():
@@ -1247,6 +1288,7 @@ def apply_accent(
             log_warn(f"obsidian appearance.json: {exc}")
 
     sync_zen(accent)
+    sync_thunderbird(accent)
     sync_mpv(accent)
     sync_steam(accent, acc_light)
     sync_zed(accent)

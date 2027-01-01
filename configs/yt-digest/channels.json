@@ -111,6 +111,41 @@
       "channel_id": "UCQ7H6E_x7aNK4xdyYbilLQg",
       "category": "digest",
       "enabled": true
+    },
+    {
+      "name": "Yıldız Dikme",
+      "handle": "@YldzDikme",
+      "channel_id": "UCjMMpIfNMakJk4JKqyM5NQQ",
+      "category": "digest",
+      "enabled": true
+    },
+    {
+      "name": "İsa Nurdoğdu",
+      "handle": "@isanurdogdu",
+      "channel_id": "UCm-y1LbSTb46c22u1fdpKSQ",
+      "category": "digest",
+      "enabled": true
+    },
+    {
+      "name": "Andrej Karpathy",
+      "handle": "@AndrejKarpathy",
+      "channel_id": "UCXUPKJO5MZQN11PqgIvyuvQ",
+      "category": "edu",
+      "enabled": true
+    },
+    {
+      "name": "3Blue1Brown",
+      "handle": "@3blue1brown",
+      "channel_id": "UCYO_jab_esuFRV4b17AJtAw",
+      "category": "visual",
+      "enabled": true
+    },
+    {
+      "name": "AI Engineer",
+      "handle": "@aiDotEngineer",
+      "channel_id": "UCLKPca3kwwd-B59HNr-_lvA",
+      "category": "edu",
+      "enabled": true
     }
   ]
 }

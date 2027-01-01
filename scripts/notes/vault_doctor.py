@@ -16,17 +16,79 @@ from typing import Any
 from urllib.parse import unquote
 
 _SCRIPTS_DIR = Path(__file__).resolve().parent
-_HOOKS_DIR = _SCRIPTS_DIR.parent / "hooks"
-for _d in (_SCRIPTS_DIR, _HOOKS_DIR):
-    if str(_d) not in sys.path:
-        sys.path.insert(0, str(_d))
+if str(_SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS_DIR))
 
 from gdocs_md_to_obsidian import audit_file
-from session_start_context import (
-    _DATE_RE,
-    extract_applied_keys,
-    line_matches_applied,
-)
+
+_DATE_RE = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
+_MD_URL_TITLE_RE = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)")
+_BARE_URL_RE = re.compile(r"https?://[^\s)>\"]+")
+
+
+def _norm_url(url: str) -> str:
+    return url.strip().rstrip("/").lower()
+
+
+def _norm_title(title: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", title.lower()).strip()
+
+
+_APP_LINE_RE = re.compile(r"^(?:[-*]\s+\*\*\[APP-|\|\s*\*\*APP-|###\s+\[APP-)")
+_GENERIC_LINK_TITLES = frozenset({
+    "youthall",
+    "coderspace",
+    "resmi sayfa",
+    "program",
+    "portal",
+    "github",
+    "linkedin",
+    "apply",
+    "ilan",
+    "link",
+    "basvuru",
+    "basvuru sayfasi",
+})
+
+
+def extract_applied_keys(apps_path: Path) -> tuple[set[str], set[str]]:
+    """Extract normalized URLs and primary titles of handled APP-* entries from applications.md."""
+    urls: set[str] = set()
+    titles: set[str] = set()
+    if not apps_path.is_file():
+        return urls, titles
+    for raw_line in apps_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+        line = raw_line.strip()
+        if not _APP_LINE_RE.match(line):
+            continue
+        segment = line
+        if line.startswith("|"):
+            cols = [c.strip() for c in line.strip("|").split("|")]
+            segment = cols[2] if len(cols) > 2 else line
+        for idx, m in enumerate(_MD_URL_TITLE_RE.finditer(segment)):
+            if idx == 0:
+                nt = _norm_title(m.group(1))
+                if len(nt) >= 6 and nt not in _GENERIC_LINK_TITLES:
+                    titles.add(nt)
+            urls.add(_norm_url(m.group(2)))
+        for m in _BARE_URL_RE.finditer(segment):
+            urls.add(_norm_url(m.group(0)))
+    return urls, titles
+
+
+def line_matches_applied(line: str, applied_urls: set[str], applied_titles: set[str]) -> bool:
+    """Return True if a career.md bullet references an already-applied URL or primary title."""
+    for idx, m in enumerate(_MD_URL_TITLE_RE.finditer(line)):
+        if _norm_url(m.group(2)) in applied_urls:
+            return True
+        if idx == 0:
+            nt = _norm_title(m.group(1))
+            if len(nt) >= 6 and nt not in _GENERIC_LINK_TITLES and nt in applied_titles:
+                return True
+    for m in _BARE_URL_RE.finditer(line):
+        if _norm_url(m.group(0)) in applied_urls:
+            return True
+    return False
 
 _INBOX_UNCHECKED_RE = re.compile(r"^\s*[-*]\s+\[\s\]\s*")
 

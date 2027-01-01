@@ -1,0 +1,76 @@
+# Tokyo Night D2 Starter & Style Classes
+# Render: d2 configs/d2/tokyo-night.d2 /tmp/arch.svg --theme=200 --pad=24
+# Watch:  d2 --watch configs/d2/tokyo-night.d2 /tmp/arch.svg --theme=200 --pad=24
+
+direction: right
+
+vars: {
+  d2-config: {
+    layout-engine: dagre
+    theme: 200
+  }
+}
+
+style: {
+  fill: "#1a1b26"
+}
+
+classes: {
+  node: {
+    style: {
+      fill: "#24283b"
+      stroke: "#7aa2f7"
+      stroke-width: 2
+      font-color: "#c0caf5"
+      border-radius: 8
+    }
+  }
+  accent: {
+    style: {
+      fill: "#24283b"
+      stroke: "#bb9af7"
+      stroke-width: 2
+      font-color: "#d5dcfc"
+      border-radius: 8
+    }
+  }
+  data: {
+    shape: cylinder
+    style: {
+      fill: "#1f2335"
+      stroke: "#73daca"
+      stroke-width: 2
+      font-color: "#c0caf5"
+    }
+  }
+  group: {
+    style: {
+      fill: "#16161e"
+      stroke: "#414868"
+      stroke-dash: 4
+      font-color: "#a9b1d6"
+      border-radius: 10
+    }
+  }
+  edge: {
+    style: {
+      stroke: "#7dcfff"
+      stroke-width: 2
+      font-color: "#a9b1d6"
+    }
+  }
+}
+
+client: Client / CLI { class: accent }
+
+vpc: AWS VPC {
+  class: group
+  alb: Application LB { class: node }
+  api: Service (Go / Rust) { class: node }
+  db: PostgreSQL { class: data }
+
+  alb -> api: HTTP { class: edge }
+  api -> db: SQL { class: edge }
+}
+
+client -> vpc.alb: HTTPS { class: edge }

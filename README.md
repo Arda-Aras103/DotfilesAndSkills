@@ -1,4 +1,4 @@
-# DotfilesAndSkills
+# dotfiles
 
 Personal **Fedora Linux + KDE Plasma 6 (Wayland)** dotfiles, unified **Tokyo Night** desktop rice (with paired revert scripts), **19 modular AI agent skills**, and **Antigravity lifecycle hooks**.
 
@@ -24,8 +24,8 @@ Personal **Fedora Linux + KDE Plasma 6 (Wayland)** dotfiles, unified **Tokyo Nig
 ### 1. Shell & Git Dotfiles
 
 ```bash
-git clone git@github.com:Arda-Aras103/DotfilesAndSkills.git ~/DotfilesAndSkills
-cd ~/DotfilesAndSkills
+git clone git@github.com:Arda-Aras103/dotfiles.git ~/dotfiles
+cd ~/dotfiles
 cp .bashrc ~/.bashrc
 cp .profile ~/.profile
 cp .gitconfig ~/.gitconfig

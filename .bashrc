@@ -138,7 +138,7 @@ export EZA_COLORS="reset:di=1;34:ln=36:ex=32:da=2;37:ur=90:uw=90:ux=90:gr=90:gw=
 alias ls='eza --group-directories-first'
 alias ll='eza -la --group-directories-first --git'
 alias lt='eza --tree --level=2'
-alias cat='bat --paging=never'
+alias cat='command bat --paging=never'
 export MANROFFOPT="-c"
 export MANPAGER="sh -c 'col -bx | bat -l man -p'"
 # <<< rice-cli <<<
@@ -288,7 +288,7 @@ alias ff='fastfetch'
 
 # >>> battery-shortcuts >>>
 alias bat80='asusctl battery limit 80 && echo "Battery charge limit set to 80%."'
-alias bat='asusctl battery info'
+alias batt='asusctl battery info'
 
 pcstatus() {
   echo "=== POWER & PROFILE ==="
@@ -344,6 +344,21 @@ kz() {
 }
 # <<< kzapret-on-demand <<<
 
+# >>> system-cleanup >>>
+cleanup() {
+  local before after
+  before="$(df -BG --output=avail / | tail -n1 | tr -d ' G')"
+  rm -rf "$HOME/.cache"/{go-build,uv,sccache,trivy,libdnf5,node-gyp,pip} 2>/dev/null
+  if [[ "${1:-}" == "--all" ]]; then
+    find "$HOME/antigravity/projects" -maxdepth 4 -type d -name target -exec rm -rf {} + 2>/dev/null
+    command -v flatpak >/dev/null 2>&1 && flatpak uninstall --unused
+  fi
+  after="$(df -BG --output=avail / | tail -n1 | tr -d ' G')"
+  printf 'Cleanup tamamlandı: %sG -> %sG boş (+%sG)\n' "$before" "$after" "$((after - before))"
+  [[ "${1:-}" != "--all" ]] && echo "İpucu: Rust target/ + kullanılmayan Flatpak için: cleanup --all"
+}
+# <<< system-cleanup <<<
+
 # >>> shell-init-cache >>>
 _load_cached_shell_init() {
   local cache="$HOME/.cache/bash-init.sh"
@@ -357,7 +372,7 @@ _load_cached_shell_init() {
       [[ -e "$src" && "$src" -nt "$cache" ]] && { stale=1; break; }
     done
     if (( ! stale )); then
-      for bin in atuin starship zoxide direnv; do
+      for bin in atuin starship zoxide direnv wt; do
         for src in "/usr/bin/$bin" "$HOME/.local/bin/$bin"; do
           [[ -e "$src" && "$src" -nt "$cache" ]] && { stale=1; break 2; }
         done
@@ -386,6 +401,7 @@ _load_cached_shell_init() {
       command -v starship >/dev/null 2>&1 && { starship init bash --print-full-init; printf '\n'; }
       command -v zoxide >/dev/null 2>&1 && { zoxide init bash --cmd cd; printf '\n'; }
       command -v direnv >/dev/null 2>&1 && { direnv hook bash; printf '\n'; }
+      command -v wt >/dev/null 2>&1 && { wt config shell init bash; printf '\n'; }
     } >"$tmp" && mv -f "$tmp" "$cache"
   fi
 

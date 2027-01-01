@@ -1,0 +1,160 @@
+/* Tokyo Night + Dynamic Accent theme for Thunderbird
+ * Synced automatically by scripts/rice/wallpaper-cycle.sh (Meta+Shift+W).
+ * Revert: remove ~/.config/thunderbird/<profile>/chrome/userChrome.css
+ */
+
+:root {
+  --tn-accent: #a63bcc;
+  --tn-accent-rgb: 166, 59, 204;
+  --tn-bg: #1a1b26;
+  --tn-bg-dark: #16161e;
+  --tn-surface: #24283b;
+  --tn-border: #292e42;
+  --tn-fg: #c0caf5;
+  --tn-muted: #565f89;
+  --tn-danger: #f7768e;
+
+  --selected-item-color: var(--tn-fg) !important;
+  --color-accent-primary: var(--tn-accent) !important;
+  --button-primary-background-color: var(--tn-accent) !important;
+  --button-primary-text-color: #1a1b26 !important;
+  --focus-outline-color: var(--tn-accent) !important;
+  --treeitem-background-selected: rgba(var(--tn-accent-rgb), 0.18) !important;
+  --treeitem-background-hover: var(--tn-surface) !important;
+  --listbox-selected-bg: rgba(var(--tn-accent-rgb), 0.18) !important;
+  --listbox-hover: var(--tn-surface) !important;
+  --layout-background-0: var(--tn-bg-dark) !important;
+  --layout-background-1: var(--tn-bg) !important;
+  --layout-background-2: var(--tn-surface) !important;
+  --layout-color-0: var(--tn-fg) !important;
+  --layout-color-1: var(--tn-fg) !important;
+  --layout-border-0: var(--tn-border) !important;
+  --layout-border-1: var(--tn-border) !important;
+}
+
+/* Main window, titlebar, toolbars */
+#messengerWindow,
+#tabs-toolbar,
+#unifiedToolbar,
+#mail-toolbox,
+#folderPaneHeaderBar,
+#threadPaneHeaderBar,
+#quick-filter-bar {
+  background-color: var(--tn-bg-dark) !important;
+  color: var(--tn-fg) !important;
+  border-color: var(--tn-border) !important;
+}
+
+/* Folder pane */
+#folderPane,
+#folderTree {
+  background-color: var(--tn-bg-dark) !important;
+  color: var(--tn-fg) !important;
+}
+
+/* Message list & reading pane chrome */
+#threadPane,
+#threadTree,
+#messagepanebox,
+#msgHeaderView {
+  background-color: var(--tn-bg) !important;
+  color: var(--tn-fg) !important;
+  border-color: var(--tn-border) !important;
+}
+
+/* Primary "+ New Message" button & accent highlights */
+#folderPaneWriteMessage,
+button.primary {
+  background-color: var(--tn-accent) !important;
+  color: var(--tn-bg) !important;
+  border-color: var(--tn-accent) !important;
+  font-weight: 600 !important;
+}
+
+#folderPaneWriteMessage:hover,
+button.primary:hover {
+  filter: brightness(1.1);
+}
+
+/* Selected folder & message card accent border/tint */
+#folderTree li.selected > .container,
+#threadTree tr.selected,
+[is="thread-card"].selected .card-container {
+  background-color: rgba(var(--tn-accent-rgb), 0.16) !important;
+  border-color: rgba(var(--tn-accent-rgb), 0.55) !important;
+}
+
+/* Unread count badges */
+.folder-count-badge {
+  background-color: rgba(var(--tn-accent-rgb), 0.25) !important;
+  color: var(--tn-fg) !important;
+}
+
+/* Splitters */
+splitter {
+  border-color: var(--tn-border) !important;
+  background-color: var(--tn-bg-dark) !important;
+}
+
+/* Spaces toolbar: keep only Mail + Calendar (+ Settings) */
+#addressBookButton,
+#tasksButton,
+#chatButton {
+  display: none !important;
+}
+
+/* Hide disabled calendars (Home, Ege Calendar/Tasks) from sidebar */
+#calendar-list li[calendar-disabled="true"] {
+  display: none !important;
+}
+
+/* Spaces toolbar & Calendar views (Tokyo Night) */
+#spacesToolbar,
+#calSidebar,
+#today-pane-panel,
+#calendar-toolbox,
+#calendar-view-box {
+  background-color: var(--tn-bg-dark) !important;
+  color: var(--tn-fg) !important;
+  border-color: var(--tn-border) !important;
+}
+
+#spacesToolbar .spaces-toolbar-button.current,
+#spacesToolbar .spaces-toolbar-button:hover {
+  background-color: rgba(var(--tn-accent-rgb), 0.22) !important;
+  color: var(--tn-accent) !important;
+}
+
+#view-tabs > tab[selected="true"] {
+  background-color: rgba(var(--tn-accent-rgb), 0.22) !important;
+  border-bottom: 2px solid var(--tn-accent) !important;
+  color: var(--tn-fg) !important;
+}
+
+.calendar-month-day-box-current-month,
+.multiday-hour-box {
+  background-color: var(--tn-bg) !important;
+  border-color: rgba(41, 46, 66, 0.55) !important;
+}
+
+.calendar-month-day-box-day-off,
+.calendar-month-day-box-other-month {
+  background-color: var(--tn-bg-dark) !important;
+}
+
+.calendar-month-day-box-current-month[relation="today"],
+.multiday-hour-box[relation="today"] {
+  background-color: rgba(var(--tn-accent-rgb), 0.08) !important;
+}
+
+/* Cleaner, rounded calendar event cards */
+calendar-event-box,
+calendar-editable-item,
+calendar-month-day-box-item {
+  border-radius: 6px !important;
+}
+
+.calendar-color-box {
+  border-radius: 6px !important;
+  padding: 2px 5px !important;
+}

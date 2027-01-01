@@ -163,23 +163,23 @@ run_cargo_tests() {
   fi
 }
 
-# KQuickLook
-kql_dir="$PROJECTS_DIR/desktop/kquicklook"
+# Lynkeus (formerly KQuickLook)
+kql_dir="$PROJECTS_DIR/desktop/lynkeus"
 if [[ -d "$kql_dir" ]]; then
-  echo "  -> KQuickLook test + release build..."
-  kql_build_dir="$(prepare_rust_dir kquicklook "$kql_dir")"
+  echo "  -> Lynkeus test + release build..."
+  kql_build_dir="$(prepare_rust_dir lynkeus "$kql_dir")"
   (cd "$kql_build_dir" && run_cargo_tests && cargo build --release)
-  if [[ -x "$BIN_DIR/kquicklook" ]]; then
-    if [[ ! -e "$BIN_DIR/kquicklook.rice.bak" ]]; then
-      cp -a "$BIN_DIR/kquicklook" "$BIN_DIR/kquicklook.rice.bak"
+  if [[ -x "$BIN_DIR/lynkeus" ]]; then
+    if [[ ! -e "$BIN_DIR/lynkeus.rice.bak" ]]; then
+      cp -a "$BIN_DIR/lynkeus" "$BIN_DIR/lynkeus.rice.bak"
     fi
-    install -m 755 "$CARGO_TARGET_DIR/release/kquicklook" "$BIN_DIR/kquicklook"
+    install -m 755 "$CARGO_TARGET_DIR/release/lynkeus" "$BIN_DIR/lynkeus"
     if command -v systemctl >/dev/null 2>&1; then
-      systemctl --user try-restart kquicklook-dolphin.service >/dev/null 2>&1 || true
+      systemctl --user try-restart lynkeus-dolphin.service >/dev/null 2>&1 || true
     fi
-    echo "  [UPDATED] $BIN_DIR/kquicklook"
+    echo "  [UPDATED] $BIN_DIR/lynkeus"
   else
-    run_installer_with_target kquicklook "$kql_build_dir"
+    run_installer_with_target lynkeus "$kql_build_dir"
   fi
 fi
 
@@ -201,20 +201,20 @@ if [[ -d "$kz_dir" ]]; then
   fi
 fi
 
-# KMusic
-km_dir="$PROJECTS_DIR/desktop/kmusic"
+# Vesper (formerly KMusic)
+km_dir="$PROJECTS_DIR/desktop/vesper"
 if [[ -d "$km_dir" ]]; then
-  echo "  -> KMusic test + release build..."
-  km_build_dir="$(prepare_rust_dir kmusic "$km_dir")"
+  echo "  -> Vesper test + release build..."
+  km_build_dir="$(prepare_rust_dir vesper "$km_dir")"
   (cd "$km_build_dir" && run_cargo_tests && cargo build --release)
-  if [[ -x "$BIN_DIR/kmusic" ]]; then
-    if [[ ! -e "$BIN_DIR/kmusic.rice.bak" ]]; then
-      cp -a "$BIN_DIR/kmusic" "$BIN_DIR/kmusic.rice.bak"
+  if [[ -x "$BIN_DIR/vesper" ]]; then
+    if [[ ! -e "$BIN_DIR/vesper.rice.bak" ]]; then
+      cp -a "$BIN_DIR/vesper" "$BIN_DIR/vesper.rice.bak"
     fi
-    install -m 755 "$CARGO_TARGET_DIR/release/kmusic" "$BIN_DIR/kmusic"
-    echo "  [UPDATED] $BIN_DIR/kmusic"
+    install -m 755 "$CARGO_TARGET_DIR/release/vesper" "$BIN_DIR/vesper"
+    echo "  [UPDATED] $BIN_DIR/vesper"
   else
-    run_installer_with_target kmusic "$km_build_dir"
+    run_installer_with_target vesper "$km_build_dir"
   fi
 fi
 

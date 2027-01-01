@@ -14,7 +14,7 @@ cfg.optionxform = str
 cfg.read(path)
 removed = []
 for sec in list(cfg.sections()):
-    if sec != "General" and cfg.get(sec, "Description", fallback="") == "Rice: No Titlebar":
+    if sec != "General" and cfg.get(sec, "Description", fallback="") in ("Rice: No Titlebar", "Rice: Open Maximized"):
         cfg.remove_section(sec)
         removed.append(sec)
 if cfg.has_section("General"):

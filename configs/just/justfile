@@ -1,0 +1,77 @@
+# Global solo-dev shortcuts (run from any directory with: just -g <recipe>)
+
+default:
+    @just -g --list
+
+# Search up-to-date library/SDK docs via Context7 (interactive if no query given)
+[no-cd]
+docs *query:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    q="{{query}}"
+    if [[ -z "$q" ]]; then
+      read -rp "Context7 query (e.g. eframe NativeOptions, aws_s3_bucket): " q
+    fi
+    [[ -n "$q" ]] && ctx7 search "$q"
+
+# Pack current directory (or given path) into /tmp/repomix-<name>.xml and copy to Wayland clipboard
+[no-cd]
+pack dir=".":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    name=$(basename "$(realpath "{{dir}}")")
+    out="/tmp/repomix-${name}.xml"
+    repomix "{{dir}}" --output "$out" --style xml --compress
+    if command -v wl-copy >/dev/null 2>&1; then
+      wl-copy < "$out"
+      printf 'Packed -> %s (panoya kopyalandı)\n' "$out"
+    else
+      printf 'Packed -> %s\n' "$out"
+    fi
+
+# Switch Kubernetes context in an isolated shell (kubie + fzf)
+[no-cd]
+k8s-ctx *args:
+    kubie ctx {{args}}
+
+# Tail multi-pod Kubernetes logs via stern (interactive filter if omitted)
+[no-cd]
+k8s-logs *query:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    q="{{query}}"
+    if [[ -z "$q" ]]; then
+      read -rp "Pod regex (leave blank = all pods: .): " q
+      q="${q:-.}"
+    fi
+    stern "$q"
+
+# Run Cloud/IaC rubric eval on a Terraform plan file (pass "-" to read from stdin)
+[no-cd]
+eval-tf file="-" *flags:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [[ "{{file}}" == "-" ]]; then
+      python3 /home/ardaaras/antigravity/scripts/agent/rubric_eval.py --preset terraform-plan {{flags}}
+    else
+      python3 /home/ardaaras/antigravity/scripts/agent/rubric_eval.py --preset terraform-plan --file "{{file}}" {{flags}}
+    fi
+
+# Run Cloud/IaC rubric eval on a Kubernetes manifest file (pass "-" to read from stdin)
+[no-cd]
+eval-k8s file="-" *flags:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [[ "{{file}}" == "-" ]]; then
+      python3 /home/ardaaras/antigravity/scripts/agent/rubric_eval.py --preset k8s-manifest {{flags}}
+    else
+      python3 /home/ardaaras/antigravity/scripts/agent/rubric_eval.py --preset k8s-manifest --file "{{file}}" {{flags}}
+    fi
+
+# Start local Live Duplex English Coach and open it in the default browser
+[no-cd]
+coach:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    (sleep 1 && xdg-open "http://127.0.0.1:48931" >/dev/null 2>&1) &
+    exec uv run /home/ardaaras/antigravity/projects/web/live-coach/server.py
